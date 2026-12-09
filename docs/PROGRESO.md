@@ -8,7 +8,7 @@
 | 3 — Pantalla de registro | Cerrada | 2026-12-09 |
 | 4 — Reportes y descargas | Cerrada | 2026-12-09 |
 | 5 — Voleibol de playa | Cerrada | 2026-12-09 |
-| 6 — Pulido y lanzamiento | Publicada (falta la prueba con un usuario nuevo) | |
+| 6 — Pulido y lanzamiento | Cerrada | 2026-12-09 |
 
 ## Bitácora
 
@@ -197,7 +197,7 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 - La validación humana.
 - Si se recarga la página justo después de un punto con aviso, el aviso grande vuelve a salir, porque el cierre no se guarda.
 
-### 2026-12-09 — Fase 6: Pulido y lanzamiento (falta publicar)
+### 2026-12-09 — Fase 6: Pulido y lanzamiento
 
 **Qué se hizo**
 - **Celular solo en horizontal**, sin diseño vertical (el usuario lo confirmó otra vez el 2026-12-09). Se cambió la tarea 1 en `docs/04`.
@@ -207,7 +207,7 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
   - Ya estaban hechos: el foco visible (contorno turquesa) y las etiquetas ARIA de los jugadores en cancha (número, nombre, posición, si saca, si es líbero), de las zonas y de las evaluaciones.
 - **Rendimiento:** la gráfica (Recharts) se carga solo al abrir Estadísticas. Desaparece la advertencia de paquete de más de 500 kB: el código principal pesa 365 kB (112 kB comprimido).
 - **E2E (Playwright)** en 1280×800 y 844×390 (celular horizontal):
-  - `e2e/indoor.spec.ts`: plantilla → partido de piso a 3 sets → estadísticas, CSV y recarga.
+  - `e2e/indoor.spec.ts`: plantilla → partido de piso a 3 sets → estadísticas, PDF (descarga en computador, Compartir en celular) y Jugadores.
   - `e2e/beach.spec.ts`: pareja → partido de playa a 2 sets con el aviso de cambio de cancha → sacadores.
   - En local las 6 pruebas pasan con el Edge instalado (`PW_CHANNEL=msedge`). En CI se instala Chromium y corre `npm run test:e2e`.
 - **Guía de usuario:** `docs/GUIA-USUARIO.md` con el flujo, los códigos, las evaluaciones, el código rápido, los atajos y las salidas.
@@ -228,79 +228,16 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 - **Nueva dirección de la demo (2026-12-09, pedido del usuario):** https://sporixdata.pages.dev, proyecto `sporixdata` de Cloudflare Pages (versión clásica, creada con `--force` por decisión del usuario, para que la dirección no lleve el subdominio de la cuenta). `wrangler.jsonc` pasa al formato de Pages y se publica con `npm run deploy`. La demo vieja en workers.dev queda sin uso.
 - **Publicación (2026-12-09):** subida directa con `wrangler deploy` a la dirección antigua en workers.dev (Cloudflare Pages, ahora dentro de Workers; solo archivos estáticos de `dist/`). Wrangler intentó configurar el proyecto por su cuenta (plugin `@cloudflare/vite-plugin`, dependencias sin versión fija y el script `preview` cambiado); se deshizo y queda solo `wrangler.jsonc` mínimo, sin registros (`observability` apagado).
 
+**Preparación para el portafolio (2026-12-09)**
+- Limpieza: se quitaron `docs/referencias/` y las imágenes originales del logo de `public/`, y se reescribió el historial de git para que no aparezcan en ningún commit.
+- Capturas a 1280×800 en `docs/capturas/` con un partido ficticio contra "Club Ejemplo" (`npm run capturas`, script en `e2e/capturas/`).
+- README de portafolio; las instrucciones del kit pasan a `docs/COMO-SE-CONSTRUYO.md`.
+- Licencia: todos los derechos reservados, código solo para consulta (`LICENSE`, `"license": "UNLICENSED"`); versión 1.0.0.
+- Demo en https://sporixdata.pages.dev.
+
 **Criterios de aceptación**
-- **`npm run check` y `npm run test:e2e` en verde en la integración continua:**
-  - En local los dos pasan: 234 pruebas y 6 E2E.
-  - El repositorio todavía no tiene remoto en GitHub, así que la integración continua aún no ha corrido.
-- **Un usuario nuevo registra un set sin ayuda: pendiente** (validación humana, con `docs/GUIA-USUARIO.md` a mano).
+- **`npm run check` y `npm run test:e2e` en verde:** en local pasan `npm run check` (250 pruebas en 23 archivos, 0 advertencias de lint), `npm run build` y las 6 E2E (Edge, 1280×800 y 844×390). Cobertura del dominio: 98,7 % de líneas y 97,0 % de ramas. La integración continua corre en GitHub Actions al subir el repositorio.
+- **Un usuario nuevo registra un set sin ayuda: cumplido.** El usuario confirmó el 2026-12-09 que hizo la prueba y salió bien.
 
-**Pendientes (los hace el usuario)**
-- Subir el repositorio a GitHub y revisar que CI quede en verde.
-- Conectar Cloudflare Pages con los pasos del README.
-- Crear la etiqueta `v1.0.0`.
-
-## Decisiones tomadas fuera de la especificación
-
-<!-- Toda decisión que no esté en docs/01–05 se anota aquí y, si es permanente, se pasa al documento correspondiente. -->
-
-- **Nombre de nuestro equipo (2026-12-09, pedido por el usuario):** campo opcional "Mi equipo" en Nuevo partido (`Match.teamName`), para cuando se juega con equipos distintos. Reemplaza "Nosotros" en marcador, cancha, reportes y PDF; vacío o ausente sigue diciendo "Nosotros". Propone el nombre del partido anterior.
-- **PDF real con jsPDF (2026-12-09, aprobado por el usuario):** desde el ícono de inicio del iPhone `window.print()` no hace nada. El PDF se genera en la app con jsPDF 4.2.1 (fijada) y se comparte o descarga. Se quita la regla "sin librerías de PDF" de `docs/02` §5. También: botón "← Volver" en la barra superior en todas las pantallas salvo el inicio (sin barra del navegador no había cómo regresar).
-
-- **TypeScript 6.0.3, no 7.x:** typescript-eslint 8.75 solo admite TypeScript `<6.1`. Revisar cuando typescript-eslint soporte TS 7.
-- **`react-router` 8 en lugar de `react-router-dom`:** desde la v7 el paquete único es `react-router` y exporta `HashRouter`.
-- **Logo:** `public/logo.png` es el isotipo "S" del logo original, convertido a PNG 512×512. Las imágenes originales se quitaron del repositorio.
-- **Colores de marca** tomados del logo: azul marino `#011428`, azul `#1f7fe0`, turquesa `#10d9c4` (tokens `brand-*` en `src/index.css`).
-- La regla de importación del dominio también bloquea `@/components`, `@/lib` y `@/app` (docs/02: "domain no importa nada fuera de sí mismo").
-- **Fase 1, casos que la especificación no cubre** (aprobados por el usuario el 2026-12-08):
-  - `setStart` con un set en juego → `error` `SET_IN_PROGRESS`, se ignora. `setStart` o `lineupCorrection` con un lineup que no tiene 6 ids distintos → `error` `INVALID_LINEUP`. Sin `setterId`, la rotación es `null`.
-  - El número de set es el orden de los `setStart` aceptados; el campo `setNumber` del evento no se usa.
-  - Un rally toma saque, sacador y rotación cuando ocurre su primer evento (acción o punto), no al cerrarse el anterior. Así un cambio o una corrección entre rallies se refleja en el rally siguiente.
-  - `currentSet` es solo el set en juego (`null` entre sets). `rallies` incluye el rally abierto. Si un set se cierra con un rally abierto, ese rally queda con `winner null`.
-  - `phase` y `receptionEvalBefore` se llenan solo en acciones A; en las demás son `null`.
-  - Acción con evaluación o tipo no permitido → `error` (`INVALID_EVALUATION`, `INVALID_KIND`), se ignora. `scoreCorrection` con valores negativos o no enteros → `error` `INVALID_SCORE`.
-  - `WRONG_SERVER` no se emite para el jugador desconocido (`playerId null`).
-  - Cambio con un jugador que entra y ya está en cancha → `error` `PLAYER_ALREADY_ON_COURT`. `liberoIn` con un líbero ya en cancha → `LIBERO_ALREADY_ON_COURT`; si el reemplazado no está en cancha → `PLAYER_NOT_ON_COURT`. `liberoOut` sin ese líbero en cancha → `LIBERO_NOT_ON_COURT`. Si el líbero sale por un cambio o una corrección de alineación, se olvida el jugador recordado.
-  - `SETTER_NOT_ON_COURT` y `LIBERO_SERVING` se emiten una vez cuando aparece la situación y otra vez solo si desaparece y vuelve a aparecer. `setterChange` a un jugador fuera de cancha siempre avisa.
-  - `parseCode` recibe `(text, match)` sin el `state` de `docs/02`, porque no lo necesita. Con más de dos zonas da "Zona inválida".
-- **Fase 2** (aprobadas por el usuario el 2026-12-08):
-  - El nombre del rival es obligatorio. Un partido de piso exige al menos 6 jugadores en la plantilla. "Playa" aparece deshabilitada en Nuevo partido hasta la Fase 5.
-  - Deshacer quita el último evento y lo pone en la pila de rehacer. Agregar, editar o borrar un evento vacía esa pila. La pila no se guarda: se pierde al recargar.
-  - Un partido corrupto se descarta (se borra de `localStorage`). Una plantilla corrupta no se borra: se muestra "No se pudo recuperar la plantilla guardada" y se reemplaza al guardar la siguiente. Si falla una escritura, se avisa.
-  - Inicio de set: propone la alineación, el armador y los líberos del set anterior. En el set 1 preselecciona los líberos por rol L y el armador por rol S al llenar la cancha. Quién saca se elige en cada set: no se propone.
-  - "Continuar partido" lleva al registro si hay un set en juego, al inicio de set si falta iniciarlo y al reporte si el partido terminó.
-  - Nombres de los roles en la interfaz: Armador, Punta, Central, Opuesto, Líbero y Universal.
-- **Referencias visuales (2026-12-08):** el usuario compartió 3 imágenes (no se incluyen en el repositorio). Decisiones del usuario, ya pasadas a `docs/01`, `docs/03` y `docs/04`:
-  - Cancha completa en horizontal en el registro.
-  - 6 botones de evaluación (se mantiene `/`) con el estilo de la imagen.
-  - Pestañas Registro · Estadísticas · Mapas, sin avatar ni menú de Equipos o Partidos.
-  - Panel de eventos a la derecha.
-  - Las zonas de la cancha rival se numeran desde su propio fondo.
-  - Nueva ruta `#/partido/mapas`.
-  - No se incluyen las alertas automáticas, los apuntes tácticos ni las comparaciones entre sets de las imágenes.
-- **Fase 3** (aprobadas por el usuario el 2026-12-09):
-  - Las zonas se piden solo para saque y ataque, y solo con "Pedir zonas" activado. El interruptor no se guarda.
-  - El código rápido recibe el foco automático solo con puntero fino (teclado o ratón), para que en la tablet no se abra el teclado.
-  - El fin de set es un panel en la página, no un diálogo modal.
-  - El panel de eventos muestra solo el set actual.
-  - Solo se editan acciones y puntos del rival; los demás eventos solo se pueden borrar.
-  - PDF y CSV quedan para la Fase 4, como dice el plan.
-  - Celular: el aviso de girar no bloquea la orientación, porque sin PWA no se puede.
-- **Fase 4** (aprobadas por el usuario el 2026-12-09):
-  - La tabla de jugadores muestra solo a quienes tienen acciones, ordenados por número. El jugador desconocido aparece como "Desconocido" al final. La fila "Equipo" suma todo, incluido el desconocido.
-  - La tarjeta "Errores" es el total de errores del equipo según la fórmula de `docs/01` (sin las defensas falladas, que se muestran debajo).
-  - El filtro de rotación usa la rotación al inicio del rally, tanto para las acciones como para sideout y break.
-  - La distribución del armador cuenta todos los ataques (A) por su zona de inicio, no solo los que siguen a un armado.
-  - En "Ataque K1 según la recepción", la fila "Sin recepción" aparece solo si hay ataques K1 sin recepción previa.
-  - Mapas: el calor usa la zona de destino; una flecha necesita zona de inicio y de destino. El fundamento por defecto es Ataque. La "Distribución del armador" de Mapas sigue el filtro de set.
-  - La evolución muestra una gráfica por set (o solo el set filtrado).
-  - CSV: `saca` y `punto_para` dicen "nosotros" o "rival"; `sacador` es el número del jugador; en `PUNTO_RIVAL` la columna `tipo` dice cómo ganó el rival (ataque, saque, bloqueo, otro); `hora` es la hora local `HH:MM:SS`. El archivo se llama `sporixdata-AAAA-MM-DD-rival.csv`.
-  - Las eficiencias negativas se escriben con el guion normal (`-0,25`).
-- **Fase 5** (aprobadas por el usuario el 2026-12-09):
-  - La pareja se elige en "Nuevo partido" y queda como `match.players`, como dice `docs/02`. El inicio de set solo fija el orden de saque y qué equipo saca. Hacen falta al menos 2 jugadores en la plantilla.
-  - Un `setStart` de playa sin un orden de 2 jugadores distintos → `error` `INVALID_SERVING_ORDER` y el set no empieza. Lo mismo para una corrección con un orden inválido.
-  - Corrección en playa: si pasamos a sacar, saca el siguiente del orden. Si ya sacábamos y el sacador sigue en la pareja, no cambia. Una `lineupCorrection` con `lineup` en playa → `error` `INVALID_FOR_BEACH`.
-  - El punto que cierra el set no genera avisos de cambio de cancha ni de tiempo técnico.
-  - Si en un mismo punto hay tiempo técnico y cambio de cancha, se avisa primero el tiempo técnico.
-- **Fase 6:**
-  - Celular solo en horizontal, también en la Fase 6 (decisión del usuario).
-  - Las E2E usan en local el navegador instalado (`PW_CHANNEL`) para no descargar Chromium. En CI se usa el Chromium de Playwright.
+**Pendientes**
+- Ninguno de la fase. Para el futuro, ver "Después del MVP" en `docs/04`.
