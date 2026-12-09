@@ -8,7 +8,7 @@ celular **solo en horizontal** (referencia 844 × 390; decisión del usuario del
 - **Celular en horizontal (poca altura, ≤ 520 px):** el registro usa un diseño compacto. La cancha va a la izquierda; a la derecha, los fundamentos, la evaluación, los botones del rival y los controles, todo con objetivos de 48 px. El panel de eventos y el código rápido se abren con el botón "Eventos".
 Logo de SporixData en la barra superior de todas las pantallas.
 
-**Referencias visuales** (aprobadas por el usuario el 2026-12-08), en `docs/referencias/`:
+**Referencias visuales** (aprobadas por el usuario el 2026-12-08; las imágenes no se incluyen en el repositorio):
 
 | Imagen | Se toma de ella | No se toma |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Estilo general: fondo gris claro, tarjetas blancas con esquinas redondeadas y so
 
 ## 2. Pantalla de registro (horizontal)
 
-Basada en `docs/referencias/registro-en-vivo.png`.
+Basada en la referencia visual `registro-en-vivo.png` (ver arriba).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────┐
@@ -104,7 +104,7 @@ Si se toca la evaluación sin jugador, se usa el preseleccionado; si no hay, el 
 
 ## 6. Reporte (pestañas "Estadísticas" y "Mapas")
 
-Basado en `docs/referencias/estadisticas.png` y `docs/referencias/mapas-trayectorias.webp`. Disponible durante el partido y al final.
+Basado en las referencias visuales `estadisticas.png` y `mapas-trayectorias.webp`. Disponible durante el partido y al final.
 Arriba de **Estadísticas** van tarjetas grandes con indicadores del equipo: recepción positiva %, eficiencia de ataque, eficiencia de saque y errores. Los filtros por set y por rotación van arriba a la derecha.
 
 Secciones de Estadísticas, con filtro por set:

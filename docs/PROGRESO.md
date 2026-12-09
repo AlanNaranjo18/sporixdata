@@ -247,7 +247,7 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 
 - **TypeScript 6.0.3, no 7.x:** typescript-eslint 8.75 solo admite TypeScript `<6.1`. Revisar cuando typescript-eslint soporte TS 7.
 - **`react-router` 8 en lugar de `react-router-dom`:** desde la v7 el paquete único es `react-router` y exporta `HashRouter`.
-- **Logo:** `public/logo.png` es el isotipo "S" (de `WhatsApp Image … (2).jpeg`) convertido a PNG 512×512. Las imágenes originales siguen en `public/`.
+- **Logo:** `public/logo.png` es el isotipo "S" del logo original, convertido a PNG 512×512. Las imágenes originales se quitaron del repositorio.
 - **Colores de marca** tomados del logo: azul marino `#011428`, azul `#1f7fe0`, turquesa `#10d9c4` (tokens `brand-*` en `src/index.css`).
 - La regla de importación del dominio también bloquea `@/components`, `@/lib` y `@/app` (docs/02: "domain no importa nada fuera de sí mismo").
 - **Fase 1, casos que la especificación no cubre** (aprobados por el usuario el 2026-12-08):
@@ -268,7 +268,7 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
   - Inicio de set: propone la alineación, el armador y los líberos del set anterior. En el set 1 preselecciona los líberos por rol L y el armador por rol S al llenar la cancha. Quién saca se elige en cada set: no se propone.
   - "Continuar partido" lleva al registro si hay un set en juego, al inicio de set si falta iniciarlo y al reporte si el partido terminó.
   - Nombres de los roles en la interfaz: Armador, Punta, Central, Opuesto, Líbero y Universal.
-- **Referencias visuales (2026-12-08):** el usuario compartió 3 imágenes, guardadas en `docs/referencias/`. Decisiones del usuario, ya pasadas a `docs/01`, `docs/03` y `docs/04`:
+- **Referencias visuales (2026-12-08):** el usuario compartió 3 imágenes (no se incluyen en el repositorio). Decisiones del usuario, ya pasadas a `docs/01`, `docs/03` y `docs/04`:
   - Cancha completa en horizontal en el registro.
   - 6 botones de evaluación (se mantiene `/`) con el estilo de la imagen.
   - Pestañas Registro · Estadísticas · Mapas, sin avatar ni menú de Equipos o Partidos.

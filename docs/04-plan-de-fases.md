@@ -48,7 +48,7 @@ Aceptación:
 ## Fase 3 — Pantalla de registro (2 a 3 semanas)
 
 Tareas:
-1. Barra superior con las pestañas Registro · Estadísticas · Mapas, cancha completa en horizontal con los jugadores en su posición, panel de eventos a la derecha, y botones de fundamento y evaluación con etiquetas dinámicas (`docs/03` §2 y `docs/referencias/registro-en-vivo.png`).
+1. Barra superior con las pestañas Registro · Estadísticas · Mapas, cancha completa en horizontal con los jugadores en su posición, panel de eventos a la derecha, y botones de fundamento y evaluación con etiquetas dinámicas (`docs/03` §2).
 2. Flujo de registro, sugerencias, jugador desconocido, zonas opcionales, código rápido y atajos.
 3. Historial con editor, deshacer/rehacer, último punto visible.
 4. Error rival, punto rival (con su tipo), cambios, líbero, tiempos, correcciones, cierre de set manual y automático, siguiente set, fin del partido.
@@ -64,7 +64,7 @@ Aceptación:
 
 Tareas:
 1. `domain/reports/*` puros con pruebas (E10 como referencia numérica).
-2. Pestaña Estadísticas (`#/partido/reporte`) con las tarjetas de indicadores, las secciones y los filtros de `docs/03` §6, y la gráfica de evolución. Pestaña Mapas (`#/partido/mapas`) con mapa de calor, flechas de trayectoria y distribución del armador en SVG. Ver `docs/referencias/`.
+2. Pestaña Estadísticas (`#/partido/reporte`) con las tarjetas de indicadores, las secciones y los filtros de `docs/03` §6, y la gráfica de evolución. Pestaña Mapas (`#/partido/mapas`) con mapa de calor, flechas de trayectoria y distribución del armador en SVG.
 3. Vista de impresión (A4 horizontal con el logo) y descarga CSV (`docs/02`, sección 5). *El CSV se quitó en la Fase 6 por decisión del usuario; el reporte sale solo en PDF.*
 4. Ayuda "?" con la fórmula de cada indicador.
 
