@@ -24,7 +24,7 @@ import {
   SubstitutionDialog,
   TimeoutDialog,
 } from './dialogs';
-import { describeCommand, lastPointText, playerName } from './labels';
+import { describeCommand, lastPointText, playerName, teamName } from './labels';
 
 /** Selección del registro; vale solo para el número de eventos en que se hizo. */
 interface Selection {
@@ -70,7 +70,9 @@ function ScoreBar({ match, state }: { match: Match; state: MatchState }) {
       aria-label="Marcador"
     >
       <div className="flex items-center gap-2 text-3xl font-bold tabular-nums short:text-2xl">
-        <span className="text-sm font-semibold text-slate-300">NOSOTROS</span>
+        <span className="text-sm font-semibold text-slate-300">
+          {teamName(match).toUpperCase()}
+        </span>
         {dot('us')}
         <span data-testid="score-us">{score.us}</span>
         <span>–</span>
@@ -197,7 +199,7 @@ function SetOverPanel({
   if (!last) return null;
   const winner =
     last.winner === 'us'
-      ? 'NOSOTROS'
+      ? teamName(match).toUpperCase()
       : last.winner === 'them'
         ? match.opponentName.toUpperCase()
         : null;
@@ -208,7 +210,7 @@ function SetOverPanel({
         <>
           <h2 className="text-2xl font-bold">
             Partido terminado:{' '}
-            {state.winner === 'us' ? 'gana NOSOTROS' : `gana ${match.opponentName}`}{' '}
+            {`gana ${state.winner === 'us' ? teamName(match).toUpperCase() : match.opponentName}`}{' '}
             {state.setsWon.us}–{state.setsWon.them}
           </h2>
           <div className="flex flex-wrap gap-3">

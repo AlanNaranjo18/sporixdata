@@ -142,6 +142,13 @@ describe('matchStorage', () => {
     expect(isMatch({ ...match, events: [event] })).toBe(false);
   });
 
+  it('nombre de nuestro equipo: opcional (partidos guardados antes no lo tienen), pero texto', () => {
+    expect(isMatch({ ...match, teamName: 'Halcones' })).toBe(true);
+    const { teamName: _omit, ...old } = { ...match, teamName: 'x' };
+    expect(isMatch(old)).toBe(true);
+    expect(isMatch({ ...match, teamName: 7 })).toBe(false);
+  });
+
   it('setPoints inválido → no es un partido válido', () => {
     expect(isMatch({ ...match, setPoints: 30 })).toBe(false);
     expect(isMatch(null)).toBe(false);

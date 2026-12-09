@@ -23,7 +23,7 @@ import type {
   Zone,
 } from '@/domain/types';
 import type { NewEvent } from '@/store/matchStore';
-import { HOW_LABELS, SIDE_LABELS, describeEvent, playerName } from './labels';
+import { HOW_LABELS, SIDE_LABELS, describeEvent, playerName, teamName } from './labels';
 
 const ZONES: Zone[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const selectClass = inputClass;
@@ -456,7 +456,7 @@ export function ScoreCorrectionDialog({ match, state, onClose, onSubmit }: BaseP
       <p className="text-sm text-slate-600">No rota ni cambia quién saca.</p>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          Nosotros
+          {teamName(match)}
           <input
             className={inputClass}
             inputMode="numeric"
@@ -517,7 +517,7 @@ export function BeachCorrectionDialog({ match, state, onClose, onSubmit }: BaseP
         label="Saca"
         value={servingSide}
         options={[
-          { value: 'us', label: 'Nosotros' },
+          { value: 'us', label: teamName(match) },
           { value: 'them', label: 'Rival' },
         ]}
         onChange={setServingSide}
@@ -573,7 +573,7 @@ export function LineupCorrectionDialog({ match, state, onClose, onSubmit }: Base
         label="Saca"
         value={servingSide}
         options={[
-          { value: 'us', label: 'Nosotros' },
+          { value: 'us', label: teamName(match) },
           { value: 'them', label: 'Rival' },
         ]}
         onChange={setServingSide}

@@ -21,6 +21,8 @@ export interface Match {
   schemaVersion: 1;
   modality: Modality;
   date: string; // YYYY-MM-DD local
+  /** Nuestro equipo; vacío o ausente (partidos guardados antes) → "Nosotros". */
+  teamName?: string;
   opponentName: string;
   competition: string;
   setPoints: 25 | 21; // piso; en playa siempre 21

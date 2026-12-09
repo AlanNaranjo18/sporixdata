@@ -5,12 +5,14 @@ import { Notice } from '@/components/Notice';
 import { PageTitle } from '@/components/PageTitle';
 import type { Match, MatchState } from '@/domain/types';
 import { pdfFilename } from '@/export/filename';
+import { loadDataUrl, saveFile } from '@/lib/saveFile';
 import { useMatchStore } from '@/store/matchStore';
 import { Maps } from './MapsPage';
 import { PlayerPerformanceView } from './PlayersPage';
 import { FilterSelect, PrintHeader } from './ReportControls';
 import { Report } from './ReportPage';
 import { setOptions } from './setOptions';
+import { teamName } from '@/features/scouting/labels';
 
 type Part = 'stats' | 'attack' | 'serve' | 'players';
 const PARTS: { key: Part; label: string; hint: string }[] = [
@@ -28,19 +30,21 @@ const PARTS: { key: Part; label: string; hint: string }[] = [
   },
 ];
 
-/**
- * Abre el diálogo de impresión con el nombre del archivo como título, para que "Guardar como PDF"
- * proponga `sporixdata-fecha-rival.pdf`.
- */
-function printAsPdf(filename: string) {
-  const previous = document.title;
-  document.title = filename;
-  const restore = () => {
-    document.title = previous;
-    window.removeEventListener('afterprint', restore);
-  };
-  window.addEventListener('afterprint', restore);
-  window.print();
+type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' } | { kind: 'error' };
+
+/** Genera el PDF en la app (funciona también desde el ícono de inicio del iPhone) y lo guarda. */
+async function downloadPdf(
+  match: Match,
+  state: MatchState,
+  parts: Part[],
+  setNumber: number | null,
+): Promise<boolean> {
+  const [{ buildReportPdf }, logo] = await Promise.all([
+    import('@/export/pdf/buildReportPdf'),
+    loadDataUrl(`${import.meta.env.BASE_URL}logo.png`),
+  ]);
+  const blob = await buildReportPdf(match, state, { parts, setNumber, logo });
+  return saveFile(blob, `${pdfFilename(match)}.pdf`);
 }
 
 /** Una página por jugador con al menos una acción (siempre el partido completo). */
@@ -67,6 +71,7 @@ function AllPlayers({ match, state }: { match: Match; state: MatchState }) {
 
 function PdfReport({ match, state }: { match: Match; state: MatchState }) {
   const [setNumber, setSetNumber] = useState<number | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [parts, setParts] = useState<Record<Part, boolean>>({
     stats: true,
     attack: true,
@@ -81,7 +86,7 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
         <div>
           <PageTitle>Reporte en PDF</PageTitle>
           <p className="-mt-3 text-slate-600">
-            NOSOTROS vs {match.opponentName} · {match.date}
+            {teamName(match)} vs {match.opponentName} · {match.date}
           </p>
         </div>
         <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -117,16 +122,33 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
           />
           <Button
             className="ml-auto px-6"
-            disabled={chosen.length === 0}
-            onClick={() => printAsPdf(pdfFilename(match))}
+            disabled={chosen.length === 0 || status.kind === 'busy'}
+            onClick={() => {
+              setStatus({ kind: 'busy' });
+              downloadPdf(match, state, chosen, setNumber).then(
+                (saved) => setStatus({ kind: saved ? 'done' : 'idle' }),
+                () => setStatus({ kind: 'error' }),
+              );
+            }}
           >
-            ⬇ Descargar PDF
+            {status.kind === 'busy' ? 'Generando PDF…' : '⬇ Descargar PDF'}
           </Button>
         </div>
         <p className="text-sm text-slate-500">
-          Se abre la ventana de impresión: en «Destino» elige <strong>Guardar como PDF</strong>. El
-          archivo sale en A4 horizontal, con el logo y una sección por página.
+          El archivo sale en A4 horizontal, con el logo y una sección por página. En el celular se
+          abre el menú Compartir: elige <strong>Guardar en Archivos</strong> o envíalo por WhatsApp
+          o correo.
         </p>
+        <div aria-live="polite">
+          {status.kind === 'done' && (
+            <p className="text-sm font-semibold text-green-700">PDF listo.</p>
+          )}
+          {status.kind === 'error' && (
+            <p className="text-sm font-semibold text-red-700">
+              No se pudo generar el PDF. Inténtalo de nuevo.
+            </p>
+          )}
+        </div>
         {chosen.length === 0 && (
           <p className="text-sm font-semibold text-red-700">Elige al menos una sección.</p>
         )}

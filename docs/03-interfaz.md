@@ -26,7 +26,7 @@ Estilo general: fondo gris claro, tarjetas blancas con esquinas redondeadas y so
 | --- | --- | --- |
 | `#/` | Inicio | "Continuar partido" (si hay uno guardado), "Nuevo partido", "Plantilla" |
 | `#/plantilla` | Plantilla | Tabla de jugadores: número (0–99, único), nombre, rol |
-| `#/partido/nuevo` | Nuevo partido | Modalidad (piso o playa), rival, fecha, competencia, y en piso sets a 25 o 21 |
+| `#/partido/nuevo` | Nuevo partido | Modalidad (piso o playa), mi equipo (opcional; propone el del partido anterior, vacío = "Nosotros"), rival, fecha, competencia, y en piso sets a 25 o 21 |
 | `#/partido/set` | Inicio de set | **Piso:** tocar P1–P6 y elegir jugador, armador (preselecciona el de rol S), líbero y quién saca. **Playa:** los 2 jugadores, orden de saque y quién saca. Propone lo del set anterior. |
 | `#/partido/registro` | Registro en vivo | Sección 2 |
 | `#/partido/reporte` | Estadísticas (reporte) | Sección 6, sin los mapas. Pestaña "Estadísticas" |
@@ -115,7 +115,7 @@ Secciones de Estadísticas, con filtro por set:
 - **Ataque:** K1 frente a K2, ataque según la calidad de la recepción y distribución del armador por zona.
 - **Mapas** (pestaña propia): cancha horizontal en SVG con un mapa de calor por zona de destino y flechas de la zona de inicio a la de fin, para saque y ataque. Se filtran por set, fundamento y jugador. Al lado va el panel de distribución del armador por zona, con barras.
 - **Jugadores** (pestaña propia; pedido del usuario del 2026-12-09): se elige un jugador (por defecto, el de más puntos) y se ve su tarjeta del partido (puntos, balance, kill % de ataque, recepción positiva, eficiencia de saque), barras de puntos y errores por set y una tabla con una fila por set (con su marcador) y la fila "Partido". Vale para el partido en curso y el terminado.
-- **PDF** (pestaña propia; única salida): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque y, opcional, una página por jugador) y el set, y "Descargar PDF" abre la impresión para guardar como PDF (`docs/02` §5).
+- **PDF** (pestaña propia; única salida): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque y, opcional, una página por jugador) y el set, y "Descargar PDF" genera el archivo en la app: en el celular abre Compartir, en computador lo descarga (`docs/02` §5).
 - **Evolución:** gráfica del marcador por rally.
 - Cada indicador tiene un "?" con su fórmula. Botón "Descargar PDF", que lleva al apartado PDF (estadísticas y mapas en un solo documento; sin CSV).
 

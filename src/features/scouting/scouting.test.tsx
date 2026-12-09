@@ -16,6 +16,7 @@ function startMatch(firstServe: Side) {
   s.createMatch(
     {
       modality: 'indoor',
+      teamName: '',
       opponentName: 'Tigres',
       competition: '',
       date: '2026-12-08',

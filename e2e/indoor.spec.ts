@@ -2,6 +2,16 @@ import { expect, test } from '@playwright/test';
 import { addPlayers, opponentErrors } from './helpers';
 
 test('piso: plantilla → partido de 3 sets → estadísticas y PDF', async ({ page }) => {
+  // El menú Compartir del sistema no se puede responder en la prueba: se simula y se anota el archivo.
+  await page.addInitScript(() => {
+    const shared: string[] = [];
+    Object.assign(window, { __shared: shared });
+    navigator.canShare = () => true;
+    navigator.share = (data?: ShareData) => {
+      shared.push(data?.files?.[0]?.name ?? '');
+      return Promise.resolve();
+    };
+  });
   await addPlayers(page, [
     [1, 'Ana', 'Armador'],
     [2, 'Bea', 'Punta'],
@@ -59,6 +69,21 @@ test('piso: plantilla → partido de 3 sets → estadísticas y PDF', async ({ p
   await expect(page.getByRole('heading', { name: 'Reporte en PDF', level: 1 })).toBeVisible();
   await expect(page.getByTestId('pdf-attack')).toBeVisible();
   await expect(page.getByRole('button', { name: '⬇ Descargar PDF' })).toBeEnabled();
+  const pdfName = /^sporixdata-\d{4}-\d{2}-\d{2}-.+\.pdf$/;
+  const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  if (touch) {
+    // Celular: se abre Compartir (Guardar en Archivos, WhatsApp…).
+    await page.getByRole('button', { name: '⬇ Descargar PDF' }).click();
+    await expect(page.getByText('PDF listo.')).toBeVisible();
+    const shared: unknown = await page.evaluate(() => Reflect.get(window, '__shared'));
+    expect(shared).toEqual([expect.stringMatching(pdfName)]);
+  } else {
+    // Computador: se descarga.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: '⬇ Descargar PDF' }).click();
+    expect((await download).suggestedFilename()).toMatch(pdfName);
+    await expect(page.getByText('PDF listo.')).toBeVisible();
+  }
   await page.getByRole('link', { name: 'Jugadores' }).click();
   await expect(page.getByRole('heading', { name: 'Jugadores', level: 1 })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'Partido' })).toBeVisible();

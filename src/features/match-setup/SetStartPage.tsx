@@ -7,6 +7,7 @@ import { PageTitle } from '@/components/PageTitle';
 import { ROLE_LABELS } from '@/domain/constants';
 import type { Lineup, Match, Player, Side } from '@/domain/types';
 import { useMatchStore } from '@/store/matchStore';
+import { teamName } from '@/features/scouting/labels';
 
 type Slots = [string, string, string, string, string, string]; // '' = vacío; índice 0 = P1
 
@@ -169,7 +170,7 @@ function SetStartForm({ match, setNumber }: { match: Match; setNumber: number })
           <div className="flex gap-2">
             {(
               [
-                ['us', 'Nosotros'],
+                ['us', teamName(match)],
                 ['them', 'Rival'],
               ] as const
             ).map(([side, label]) => (
@@ -274,7 +275,7 @@ function BeachSetStartForm({ match, setNumber }: { match: Match; setNumber: numb
         <div className="flex gap-2">
           {(
             [
-              ['us', 'Nosotros'],
+              ['us', teamName(match)],
               ['them', 'Rival'],
             ] as const
           ).map(([side, label]) => (

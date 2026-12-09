@@ -17,7 +17,7 @@ import { progression } from '@/domain/reports/progression';
 import { pointOrigin, scoreBySet, sideoutBreak, type WonOf } from '@/domain/reports/teamStats';
 import type { Match, MatchState, PointType } from '@/domain/types';
 import { useMatchStore } from '@/store/matchStore';
-import { playerName, POINT_TYPE_LABELS } from '@/features/scouting/labels';
+import { playerName, POINT_TYPE_LABELS, teamName } from '@/features/scouting/labels';
 import { HelpTip } from './HelpTip';
 import { ZoneBars } from './ZoneBars';
 import { ExportButtons, FilterSelect, PrintHeader, Section } from './ReportControls';
@@ -338,7 +338,7 @@ export function Report({
           <div className="mr-auto">
             <PageTitle>Estadísticas</PageTitle>
             <p className="-mt-3 text-slate-600">
-              NOSOTROS vs {match.opponentName} · {match.date}
+              {teamName(match)} vs {match.opponentName} · {match.date}
             </p>
           </div>
           <FilterSelect
@@ -396,7 +396,7 @@ export function Report({
             <thead>
               <tr className="bg-slate-50 text-xs">
                 <th className="px-2 py-1 text-left">Set</th>
-                <th className="px-2 py-1">Nosotros</th>
+                <th className="px-2 py-1">{teamName(match)}</th>
                 <th className="px-2 py-1">{match.opponentName}</th>
               </tr>
             </thead>
@@ -446,7 +446,7 @@ export function Report({
             <thead>
               <tr className="bg-slate-50 text-xs">
                 <th className="px-2 py-1 text-left">Tipo</th>
-                <th className="px-2 py-1">Nosotros</th>
+                <th className="px-2 py-1">{teamName(match)}</th>
                 <th className="px-2 py-1">{match.opponentName}</th>
               </tr>
             </thead>
@@ -580,6 +580,7 @@ export function Report({
               <Suspense fallback={<div className="h-[200px]" aria-hidden="true" />}>
                 <ScoreChart
                   points={progression(state.rallies, s.setNumber)}
+                  team={teamName(match)}
                   opponent={match.opponentName}
                 />
               </Suspense>

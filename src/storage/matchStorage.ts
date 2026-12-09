@@ -85,6 +85,7 @@ export function isMatch(v: unknown): v is Match {
     isString(v.id) &&
     isOneOf(['indoor', 'beach'] as const, v.modality) &&
     isString(v.date) &&
+    (v.teamName === undefined || isString(v.teamName)) &&
     isString(v.opponentName) &&
     isString(v.competition) &&
     (v.setPoints === 25 || v.setPoints === 21) &&

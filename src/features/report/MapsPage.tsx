@@ -7,7 +7,7 @@ import { setterDistribution } from '@/domain/reports/attackStats';
 import { filterActions } from '@/domain/reports/filter';
 import { zoneMap } from '@/domain/reports/maps';
 import type { Match, MatchState } from '@/domain/types';
-import { playerName } from '@/features/scouting/labels';
+import { playerName, teamName } from '@/features/scouting/labels';
 import { useMatchStore } from '@/store/matchStore';
 import { CourtMap } from './CourtMap';
 import { HelpTip } from './HelpTip';
@@ -70,7 +70,7 @@ export function Maps({
           <div className="mr-auto">
             <PageTitle>Mapas</PageTitle>
             <p className="-mt-3 text-slate-600">
-              NOSOTROS vs {match.opponentName} · {match.date}
+              {teamName(match)} vs {match.opponentName} · {match.date}
             </p>
           </div>
           <FilterSelect
@@ -99,7 +99,7 @@ export function Maps({
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem] print:grid-cols-[1fr_16rem]">
         <Section title={`${skillLabel}: destino y trayectorias`}>
           <div className="mb-2 grid grid-cols-2 text-center text-xs font-bold tracking-wider text-slate-500">
-            <span>NOSOTROS (zona de inicio)</span>
+            <span>{teamName(match).toUpperCase()} (zona de inicio)</span>
             <span>{match.opponentName.toUpperCase()} (zona de destino)</span>
           </div>
           <CourtMap map={map} color={COLORS[skill]} />

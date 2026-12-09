@@ -7,7 +7,13 @@ import { ROUTES } from '@/app/routes';
 import { e10Events } from '@/domain/__tests__/fixtures';
 import { act, INDOOR_PLAYERS } from '@/domain/__tests__/helpers';
 import type { MatchEvent } from '@/domain/types';
+import { saveFile } from '@/lib/saveFile';
 import { useMatchStore } from '@/store/matchStore';
+
+vi.mock('@/lib/saveFile', () => ({
+  saveFile: vi.fn(() => Promise.resolve(true)),
+  loadDataUrl: vi.fn(() => Promise.resolve(null)),
+}));
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -25,6 +31,7 @@ function seed(events: MatchEvent[]) {
   s.createMatch(
     {
       modality: 'indoor',
+      teamName: '',
       opponentName: 'Tigres',
       competition: 'Liga',
       date: '2026-12-08',
@@ -164,13 +171,9 @@ describe('Estadísticas', () => {
     );
   });
 
-  it('apartado PDF: elegir secciones y descargar con el nombre del partido', async () => {
+  it('apartado PDF: elegir secciones y descargar el archivo con el nombre del partido', async () => {
     const user = userEvent.setup();
     seed(e10Events());
-    let titleWhilePrinting = '';
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {
-      titleWhilePrinting = document.title;
-    });
     renderAt(ROUTES.report);
     expect(screen.queryByRole('button', { name: /CSV/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: '⬇ Descargar PDF' }));
@@ -182,10 +185,11 @@ describe('Estadísticas', () => {
     await user.click(screen.getByRole('checkbox', { name: /Mapa de saque/ }));
     expect(screen.queryByTestId('pdf-serve')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '⬇ Descargar PDF' }));
-    expect(print).toHaveBeenCalledOnce();
-    expect(titleWhilePrinting).toMatch(/^sporixdata-\d{4}-\d{2}-\d{2}-/);
-    window.dispatchEvent(new Event('afterprint'));
-    expect(document.title).toBe('Reporte en PDF · SporixData');
+    expect(await screen.findByText('PDF listo.')).toBeInTheDocument();
+    expect(saveFile).toHaveBeenCalledOnce();
+    const [blob, filename] = vi.mocked(saveFile).mock.calls[0] ?? [];
+    expect(blob?.type).toBe('application/pdf');
+    expect(filename).toMatch(/^sporixdata-\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.pdf$/);
 
     await user.click(screen.getByRole('checkbox', { name: /Estadísticas/ }));
     await user.click(screen.getByRole('checkbox', { name: /Mapa de ataque/ }));

@@ -214,7 +214,7 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 - **README:** uso, desarrollo y pasos para publicar en Cloudflare Pages.
 - **Pedidos del usuario del 2026-12-09, después de la mejora visual:**
   - **Mapa de calor térmico:** cada acción es un punto difuminado y la densidad se tiñe de azul a amarillo, naranja y rojo. La intensidad es relativa a la zona con más acciones y solo se dibujan las 8 trayectorias más frecuentes, para que un partido completo (143 ataques) se siga leyendo.
-  - **Apartado PDF** (`#/partido/pdf`): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque, rendimiento por jugador) y el set. "Descargar PDF" abre la impresión con el nombre `sporixdata-fecha-rival`. Con un partido de 5 sets salen 12 páginas A4 horizontales.
+  - **Apartado PDF** (`#/partido/pdf`): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque, rendimiento por jugador) y el set. "Descargar PDF" genera el archivo `sporixdata-fecha-rival.pdf` con jsPDF (antes abría la impresión; ver Decisiones). Con un partido de 5 sets salen 12 páginas A4 horizontales.
   - **Sin CSV:** se quitó la descarga CSV (`export/csv.ts`, `lib/download.ts`); el reporte sale solo en PDF. Se actualizaron `docs/02`, `docs/03`, `docs/04` y `CLAUDE.md`.
   - **Apartado Jugadores** (`#/partido/jugadores`): rendimiento de cada jugador por set y en el partido, con la función de dominio `playerPerformance` y sus pruebas.
   - Tiempo máximo de las pruebas subido a 15 s: las pruebas de pantallas completas pasaban de 5 s cuando corren todas juntas.
@@ -241,6 +241,9 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 ## Decisiones tomadas fuera de la especificación
 
 <!-- Toda decisión que no esté en docs/01–05 se anota aquí y, si es permanente, se pasa al documento correspondiente. -->
+
+- **Nombre de nuestro equipo (2026-12-09, pedido por el usuario):** campo opcional "Mi equipo" en Nuevo partido (`Match.teamName`), para cuando se juega con equipos distintos. Reemplaza "Nosotros" en marcador, cancha, reportes y PDF; vacío o ausente sigue diciendo "Nosotros". Propone el nombre del partido anterior.
+- **PDF real con jsPDF (2026-12-09, aprobado por el usuario):** desde el ícono de inicio del iPhone `window.print()` no hace nada. El PDF se genera en la app con jsPDF 4.2.1 (fijada) y se comparte o descarga. Se quita la regla "sin librerías de PDF" de `docs/02` §5. También: botón "← Volver" en la barra superior en todas las pantallas salvo el inicio (sin barra del navegador no había cómo regresar).
 
 - **TypeScript 6.0.3, no 7.x:** typescript-eslint 8.75 solo admite TypeScript `<6.1`. Revisar cuando typescript-eslint soporte TS 7.
 - **`react-router` 8 en lugar de `react-router-dom`:** desde la v7 el paquete único es `react-router` y exporta `HashRouter`.

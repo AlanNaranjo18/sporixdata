@@ -19,8 +19,9 @@ export function NewMatchPage() {
   const navigate = useNavigate();
   const players = useRosterStore((s) => s.players);
   const hasMatch = useMatchStore((s) => s.match !== null);
+  const previousTeam = useMatchStore((s) => s.match?.teamName ?? '');
   const createMatch = useMatchStore((s) => s.createMatch);
-  const [setup, setSetup] = useState<MatchSetup>(newMatchSetup);
+  const [setup, setSetup] = useState<MatchSetup>(() => newMatchSetup(previousTeam));
   const [opponentError, setOpponentError] = useState<string | undefined>();
   const [confirming, setConfirming] = useState(false);
   const [pair, setPair] = useState<[string, string]>(['', '']);
@@ -133,6 +134,17 @@ export function NewMatchPage() {
             )}
           </fieldset>
         )}
+
+        <Field label="Mi equipo (opcional)" htmlFor="team">
+          <input
+            id="team"
+            className={inputClass}
+            value={setup.teamName}
+            placeholder="Nosotros"
+            autoComplete="off"
+            onChange={(e) => setSetup({ ...setup, teamName: e.target.value })}
+          />
+        </Field>
 
         <Field label="Rival" htmlFor="opponent" error={opponentError}>
           <input

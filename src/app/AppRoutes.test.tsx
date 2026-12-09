@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/AppRoutes';
@@ -34,5 +34,24 @@ describe('rutas', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument();
+  });
+});
+
+describe('botón Volver', () => {
+  it('no está en el inicio; desde la plantilla lleva al inicio', async () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('button', { name: 'Volver' })).not.toBeInTheDocument();
+    unmount();
+    render(
+      <MemoryRouter initialEntries={['/plantilla']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument();
   });
 });

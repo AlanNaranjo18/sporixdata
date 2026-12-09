@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { MatchTabs } from '@/app/MatchTabs';
 import { Logo } from '@/components/Logo';
 import { Notice } from '@/components/Notice';
@@ -19,6 +19,14 @@ export function Layout() {
   const rosterSaveFailed = useRosterStore((s) => s.saveFailed);
   const hasMatch = useMatchStore((s) => s.match !== null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // Sin barra del navegador (ícono de inicio del iPhone) hace falta un botón para volver.
+  const goBack = () => {
+    const state: unknown = window.history.state;
+    const idx = typeof state === 'object' && state !== null && 'idx' in state ? state.idx : null;
+    if (typeof idx === 'number' && idx > 0) void navigate(-1);
+    else void navigate(ROUTES.home);
+  };
   const matchRoutes: string[] = [
     ROUTES.scouting,
     ROUTES.report,
@@ -32,6 +40,19 @@ export function Layout() {
     <div className="min-h-dvh bg-brand-mist text-slate-900 print:bg-white">
       <RotateNotice />
       <header className="relative flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white shadow-lg shadow-brand-navy/20 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:brand-gradient short:py-0.5 print:hidden">
+        {pathname !== ROUTES.home && (
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Volver"
+            className="-ml-1 flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-slate-200 hover:bg-white/10 hover:text-white"
+          >
+            <span aria-hidden="true" className="text-xl leading-none">
+              ←
+            </span>
+            <span className="short:hidden">Volver</span>
+          </button>
+        )}
         <Link
           to={ROUTES.home}
           className="flex min-h-11 items-center gap-2 rounded"

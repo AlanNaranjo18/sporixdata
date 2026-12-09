@@ -1,6 +1,6 @@
 import type { Match, MatchState, Zone } from '@/domain/types';
 import { OUR_ZONES, POSITION_CELLS, THEIR_ZONES } from './courtGeometry';
-import { playerName } from './labels';
+import { playerName, teamName } from './labels';
 
 /** Ficha de jugador: círculo blanco con sombra suave. */
 const CHIP =
@@ -67,7 +67,7 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
   return (
     <div className="card relative mx-auto w-full max-w-[calc((100dvh-30rem)*2)] px-5 pt-3 pb-7 short:max-w-none short:px-3 short:pt-1 short:pb-4">
       <div className="mb-5 grid grid-cols-2 text-center text-xs font-bold tracking-[0.18em] text-brand-ink/60 short:hidden">
-        <span>NOSOTROS</span>
+        <span>{teamName(match).toUpperCase()}</span>
         <span>{match.opponentName.toUpperCase() || 'RIVAL'}</span>
       </div>
       <div className="relative aspect-[2/1] w-full rounded-[3px] bg-[#dde7f1] shadow-[0_0_0_2px_var(--color-brand-ink)]">

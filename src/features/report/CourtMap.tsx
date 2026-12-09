@@ -2,6 +2,14 @@ import { useId } from 'react';
 import type { ZoneMap } from '@/domain/reports/maps';
 import type { Zone } from '@/domain/types';
 import { OUR_ZONES, THEIR_ZONES, zoneCell } from '@/features/scouting/courtGeometry';
+import {
+  DOT_ALPHA,
+  DOT_RADIUS,
+  dotsFor,
+  heatPoints,
+  mainArrows,
+  THERMAL_TABLES,
+} from '@/lib/thermal';
 
 const CELL = 100;
 const HALF = CELL * 3;
@@ -17,32 +25,7 @@ const center = (grid: Zone[][], zone: Zone, offsetX: number): [number, number] =
   return [offsetX + c * CELL + CELL / 2, r * CELL + CELL / 2];
 };
 
-/**
- * Mapa térmico: cada acción es un punto difuminado; donde se acumulan, la densidad sube y el filtro la
- * tiñe de azul (poco) → amarillo → naranja → rojo (mucho). Las tablas recorren la densidad de 0 a 1.
- */
-const THERMAL = {
-  r: '0.55 0.58 0.99 0.98 0.93 0.80',
-  g: '0.75 0.80 0.86 0.55 0.18 0.08',
-  b: '0.95 0.98 0.20 0.10 0.10 0.10',
-  a: '0 0.5 0.82 0.9 0.93 0.95',
-};
-/** Ángulo áureo: reparte los puntos de una zona en espiral, sin azar (la imagen es estable). */
-const GOLDEN = 2.399963;
-/** Puntos que dibuja la zona más caliente; con opacidad DOT_ALPHA, al sumarse llegan al rojo. */
-const HEAT_DOTS = 7;
-const DOT_ALPHA = 0.42;
-/** Trayectorias que se dibujan como máximo (las más frecuentes). */
-const MAX_ARROWS = 8;
-
-/** Puntos de calor de una zona: `count` posiciones alrededor del centro. */
-function heatPoints(cx: number, cy: number, count: number, seed: number): [number, number][] {
-  return Array.from({ length: count }, (_, k) => {
-    const angle = seed * 1.7 + k * GOLDEN;
-    const radius = Math.min(34, 13 * Math.sqrt(k + 0.4));
-    return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius * 0.85];
-  });
-}
+const tableValues = (v: readonly number[]) => v.join(' ');
 
 /**
  * Cancha horizontal en SVG (docs/03 §6): nosotros a la izquierda con las zonas de inicio, rival a la
@@ -50,14 +33,8 @@ function heatPoints(cx: number, cy: number, count: number, seed: number): [numbe
  */
 export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
   const uid = useId().replace(/:/g, '');
-  // Opacidad de cada punto: la zona con más acciones llega casi al rojo pleno.
-  // La intensidad es relativa a la zona con más acciones: esa llega al rojo y las demás se escalan.
-  const dots = (count: number) =>
-    count === 0 ? 0 : Math.max(1, Math.round((HEAT_DOTS * count) / Math.max(1, map.maxHeat)));
-  // Solo las trayectorias principales, para que la cancha se siga leyendo con muchos datos.
-  const arrows = [...map.arrows]
-    .sort((a, b) => b.count - a.count)
-    .filter((a, i, all) => i < MAX_ARROWS && a.count >= (all[0]?.count ?? 0) * 0.25);
+  const dots = (count: number) => dotsFor(count, map.maxHeat);
+  const arrows = mainArrows(map.arrows);
   const maxArrow = Math.max(1, ...map.arrows.map((a) => a.count));
   const summary = Object.entries(map.heat)
     .filter(([, count]) => count > 0)
@@ -87,10 +64,10 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
           <feGaussianBlur in="SourceAlpha" stdDeviation="14" />
           <feColorMatrix values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0" />
           <feComponentTransfer>
-            <feFuncR type="table" tableValues={THERMAL.r} />
-            <feFuncG type="table" tableValues={THERMAL.g} />
-            <feFuncB type="table" tableValues={THERMAL.b} />
-            <feFuncA type="table" tableValues={THERMAL.a} />
+            <feFuncR type="table" tableValues={tableValues(THERMAL_TABLES.r)} />
+            <feFuncG type="table" tableValues={tableValues(THERMAL_TABLES.g)} />
+            <feFuncB type="table" tableValues={tableValues(THERMAL_TABLES.b)} />
+            <feFuncA type="table" tableValues={tableValues(THERMAL_TABLES.a)} />
           </feComponentTransfer>
         </filter>
         <clipPath id={`${uid}-rival`}>
@@ -183,7 +160,7 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
               dots(map.heat[zone]),
               zone,
             ).map(([x, y], k) => (
-              <circle key={`h${zone}-${k}`} cx={x} cy={y} r={30} fillOpacity={DOT_ALPHA} />
+              <circle key={`h${zone}-${k}`} cx={x} cy={y} r={DOT_RADIUS} fillOpacity={DOT_ALPHA} />
             )),
           ),
         )}

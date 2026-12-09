@@ -3,6 +3,7 @@ import { ROUTES } from '@/app/routes';
 import { ButtonLink } from '@/components/Button';
 import type { Match } from '@/domain/types';
 import { Logo } from '@/components/Logo';
+import { teamName } from '@/features/scouting/labels';
 
 const selectClass =
   'min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700';
@@ -68,7 +69,7 @@ export function PrintHeader({
       </span>
       <div>
         <p className="text-lg font-bold">
-          {title} · NOSOTROS vs {match.opponentName}
+          {title} · {teamName(match)} vs {match.opponentName}
         </p>
         <p className="text-sm text-slate-600">
           {match.date}

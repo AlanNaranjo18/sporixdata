@@ -12,6 +12,8 @@ export type NewEvent = DistributiveOmit<MatchEvent, 'id' | 'ts'>;
 
 export interface MatchSetup {
   modality: Match['modality'];
+  /** Nuestro equipo; vacío = "Nosotros". */
+  teamName: string;
   opponentName: string;
   competition: string;
   date: string;
@@ -59,8 +61,10 @@ function initial(): Pick<MatchStore, 'match' | 'state' | 'redoStack' | 'loadErro
   };
 }
 
-export const newMatchSetup = (): MatchSetup => ({
+/** Formulario vacío; propone el nombre de nuestro equipo del partido anterior. */
+export const newMatchSetup = (teamName = ''): MatchSetup => ({
   modality: 'indoor',
+  teamName,
   opponentName: '',
   competition: '',
   date: localDate(),
@@ -87,6 +91,7 @@ export const useMatchStore = create<MatchStore>()((set, get) => {
         id: uuid(),
         schemaVersion: 1,
         ...setup,
+        teamName: setup.teamName.trim(),
         opponentName: setup.opponentName.trim(),
         competition: setup.competition.trim(),
         players: players.map((p) => ({ ...p })),

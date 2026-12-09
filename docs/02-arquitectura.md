@@ -21,6 +21,7 @@ src/
     matchStorage.ts   # partido en curso en localStorage
   export/
     filename.ts       # nombre del archivo PDF
+    pdf/              # buildReportPdf.ts (documento con jsPDF) y courtImage.ts (mapa térmico en canvas)
   store/
     rosterStore.ts
     matchStore.ts     # partido + estado derivado memoizado + deshacer/rehacer
@@ -52,6 +53,7 @@ export interface Match {
   schemaVersion: 1;
   modality: Modality;
   date: string;              // YYYY-MM-DD local
+  teamName?: string;         // nuestro equipo; vacío o ausente (partidos viejos) → "Nosotros"
   opponentName: string;
   competition: string;
   setPoints: 25 | 21;        // piso; en playa siempre 21
@@ -144,7 +146,7 @@ export interface MatchState {
 
 ## 5. Salidas
 
-- **PDF (única salida):** apartado "PDF" (`/partido/pdf`) donde se eligen las secciones (estadísticas, mapa de ataque, mapa de saque) y el set. "Descargar PDF" llama a `window.print()` con CSS `@media print` (A4 horizontal, logo en el encabezado, una sección por página) y el título del documento `sporixdata-AAAA-MM-DD-rival`, que el navegador propone como nombre al guardar. Sin librerías de PDF.
+- **PDF (única salida):** apartado "PDF" (`/partido/pdf`) donde se eligen las secciones (estadísticas, mapa de ataque, mapa de saque) y el set. "Descargar PDF" genera el archivo **dentro de la app con jsPDF** (cargado solo al descargar): A4 horizontal, logo en el encabezado, una sección por página, mapas térmicos dibujados en canvas, nombre `sporixdata-AAAA-MM-DD-rival.pdf`. En pantallas táctiles abre el menú Compartir del sistema (Guardar en Archivos, WhatsApp, correo); en computador lo descarga. Decisión del usuario del 2026-12-09: `window.print()` no funciona desde el ícono de inicio del iPhone.
 - **Sin CSV** (decisión del usuario del 2026-12-09: el reporte se descarga solo en PDF).
 
 ## 6. Pruebas

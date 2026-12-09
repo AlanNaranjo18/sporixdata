@@ -2,12 +2,14 @@ import { ROUTES } from '@/app/routes';
 import { ButtonLink } from '@/components/Button';
 import { PageTitle } from '@/components/PageTitle';
 import type { Match, MatchState } from '@/domain/types';
+import { teamName } from '@/features/scouting/labels';
 import { useMatchStore } from '@/store/matchStore';
 import { continueRoute } from './continueRoute';
 import { useRosterStore } from '@/store/rosterStore';
 
 function matchSummary(match: Match, state: MatchState): string {
-  const parts = [`vs ${match.opponentName}`, match.date];
+  const team = match.teamName?.trim() ? `${teamName(match)} ` : '';
+  const parts = [`${team}vs ${match.opponentName}`, match.date];
   if (match.competition) parts.push(match.competition);
   const sets = `Sets ${state.setsWon.us}–${state.setsWon.them}`;
   if (state.finished) return `${parts.join(' · ')} · Terminado, ${sets}`;

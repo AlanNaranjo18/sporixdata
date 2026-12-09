@@ -11,6 +11,7 @@ import { useMatchStore } from '@/store/matchStore';
 import { HelpTip } from './HelpTip';
 import { ExportButtons, PrintHeader, Section } from './ReportControls';
 import type { FormulaKey } from './formulas';
+import { teamName } from '@/features/scouting/labels';
 
 const effClass = (v: number | null) =>
   v === null ? 'text-slate-400' : v > 0 ? 'text-green-700' : v < 0 ? 'text-red-700' : '';
@@ -307,7 +308,7 @@ function Players({ match, state }: { match: Match; state: MatchState }) {
         <div className="mr-auto">
           <PageTitle>Jugadores</PageTitle>
           <p className="-mt-3 text-slate-600">
-            Rendimiento por set y en el partido · NOSOTROS vs {match.opponentName}
+            Rendimiento por set y en el partido · {teamName(match)} vs {match.opponentName}
           </p>
         </div>
         <ExportButtons />

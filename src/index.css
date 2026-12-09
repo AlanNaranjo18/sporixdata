@@ -43,7 +43,7 @@ body {
 }
 
 /* Celular en vertical: la app se usa solo en horizontal (docs/03). */
-@custom-variant phone-portrait (@media (orientation: portrait) and (max-width: 767px));
+@custom-variant phone-portrait (@media screen and (orientation: portrait) and (max-width: 767px));
 /* Celular en horizontal: poca altura, diseño compacto del registro. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
 

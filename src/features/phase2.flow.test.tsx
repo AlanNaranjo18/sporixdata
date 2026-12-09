@@ -154,7 +154,14 @@ describe('Flujo de la Fase 2', () => {
     reload();
     const s = useMatchStore.getState();
     s.createMatch(
-      { modality: 'indoor', opponentName: 'R', competition: '', date: '2026-12-08', setPoints: 25 },
+      {
+        modality: 'indoor',
+        teamName: '',
+        opponentName: 'R',
+        competition: '',
+        date: '2026-12-08',
+        setPoints: 25,
+      },
       useRosterStore.getState().players,
     );
     s.addEvent({
@@ -180,6 +187,7 @@ describe('Flujo de la Fase 2', () => {
     useMatchStore.getState().createMatch(
       {
         modality: 'indoor',
+        teamName: '',
         opponentName: 'Viejo',
         competition: '',
         date: '2026-12-01',
@@ -201,6 +209,33 @@ describe('Flujo de la Fase 2', () => {
     await user.click(screen.getByRole('button', { name: 'Borrar y crear' }));
     expect(useMatchStore.getState().match?.opponentName).toBe('Nuevo');
     expect(screen.getByRole('heading', { name: 'Set 1' })).toBeInTheDocument();
+  });
+
+  it('nombre de nuestro equipo: se propone el del partido anterior y reemplaza "Nosotros"', async () => {
+    localStorage.setItem(ROSTER_KEY, JSON.stringify(ROSTER));
+    reload();
+    useMatchStore.getState().createMatch(
+      {
+        modality: 'indoor',
+        teamName: 'Halcones',
+        opponentName: 'Viejo',
+        competition: '',
+        date: '2026-12-01',
+        setPoints: 25,
+      },
+      useRosterStore.getState().players,
+    );
+    const user = userEvent.setup();
+    renderAt(ROUTES.newMatch);
+    const team = screen.getByLabelText('Mi equipo (opcional)');
+    expect(team).toHaveValue('Halcones');
+    await user.clear(team);
+    await user.type(team, '  Águilas Sub-18 ');
+    await user.type(screen.getByLabelText('Rival'), 'Nuevo');
+    await user.click(screen.getByRole('button', { name: 'Crear partido' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar y crear' }));
+    expect(useMatchStore.getState().match?.teamName).toBe('Águilas Sub-18');
+    expect(screen.getByRole('button', { name: 'Águilas Sub-18' })).toBeInTheDocument();
   });
 
   it('pide el rival y exige 6 jugadores en la plantilla', async () => {

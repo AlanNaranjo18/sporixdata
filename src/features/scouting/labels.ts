@@ -22,6 +22,12 @@ export const HOW_LABELS: Record<'attack' | 'serve' | 'block' | 'other', string> 
 export const SIDE_LABELS: Record<Side, string> = { us: 'Nosotros', them: 'Rival' };
 
 /** "#4 Dani", o "Desconocido" para `null` / id que no está en el partido. */
+/** Nombre de nuestro equipo; "Nosotros" si no se escribió (o el partido es de antes del campo). */
+export function teamName(match: Pick<Match, 'teamName'>): string {
+  const name = match.teamName?.trim() ?? '';
+  return name === '' ? 'Nosotros' : name;
+}
+
 export function playerName(match: Match, id: string | null): string {
   if (id === null) return 'Desconocido';
   const p = match.players.find((x) => x.id === id);
@@ -94,7 +100,7 @@ export function lastPointText(state: MatchState, match: Match): string | null {
   for (let i = state.rallies.length - 1; i >= 0; i--) {
     const rally = state.rallies[i];
     if (rally?.winner && rally.pointType) {
-      const side = rally.winner === 'us' ? 'Nosotros' : 'Rival';
+      const side = rally.winner === 'us' ? teamName(match) : 'Rival';
       const ended = match.events.find((e) => e.id === rally.endedBy);
       const who =
         ended?.type === 'action' && rally.winner === 'us'

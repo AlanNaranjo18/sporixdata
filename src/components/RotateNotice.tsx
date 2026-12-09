@@ -3,7 +3,7 @@ export function RotateNotice() {
   return (
     <div
       data-testid="rotate-notice"
-      className="fixed inset-0 z-[100] hidden flex-col items-center justify-center gap-4 bg-brand-navy p-8 text-center text-white phone-portrait:flex"
+      className="fixed inset-0 z-[100] hidden flex-col items-center justify-center gap-4 bg-brand-navy p-8 text-center text-white phone-portrait:flex print:hidden!"
     >
       <span className="text-6xl" aria-hidden="true">
         ⟳
