@@ -1,4 +1,4 @@
-import type { EnrichedAction, Player } from '../types';
+import type { EnrichedAction, MatchState, Player } from '../types';
 import { attackLine, countEvals, type AttackLine } from './counts';
 import { ratio } from './format';
 
@@ -72,4 +72,32 @@ export function playerStats(
     .sort(([a], [b]) => numberOf(a) - numberOf(b))
     .map(([id, list]) => lineFor(id, list));
   return { rows, total: lineFor(null, actions) };
+}
+
+export interface PlayerPerformance {
+  playerId: string;
+  /** Un elemento por set jugado (terminado o en curso), aunque el jugador no tenga acciones en él. */
+  bySet: { setNumber: number; line: PlayerLine }[];
+  /** Todo el partido. */
+  match: PlayerLine;
+}
+
+/** Rendimiento de un jugador por set y en todo el partido. */
+export function playerPerformance(state: MatchState, playerId: string): PlayerPerformance {
+  const mine = state.actions.filter((a) => a.event.playerId === playerId);
+  const setNumbers = state.sets.map((s) => s.setNumber);
+  if (state.currentSet && !setNumbers.includes(state.currentSet.setNumber)) {
+    setNumbers.push(state.currentSet.setNumber);
+  }
+  return {
+    playerId,
+    bySet: setNumbers.map((setNumber) => ({
+      setNumber,
+      line: lineFor(
+        playerId,
+        mine.filter((a) => a.setNumber === setNumber),
+      ),
+    })),
+    match: lineFor(playerId, mine),
+  };
 }

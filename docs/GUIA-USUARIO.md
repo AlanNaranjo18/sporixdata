@@ -105,6 +105,9 @@ Zonas vistas desde nuestro fondo, con la red arriba:
 
 ## Después del partido
 
+- **Jugadores:** toca un jugador para ver su rendimiento: tarjeta del partido, puntos y errores por set y una tabla con
+  cada set y el total del partido. Sirve también durante el partido.
+
 - **Estadísticas:**
   - Tarjetas de recepción, ataque, saque y errores.
   - Marcador por set, sideout y break, origen de los puntos y rotaciones (en playa, sacadores).
@@ -112,7 +115,8 @@ Zonas vistas desde nuestro fondo, con la red arriba:
   - Ataque por fase y según la recepción, distribución del armador y evolución del marcador.
   - Filtros por set y por rotación. Cada "?" muestra la fórmula del indicador.
 - **Mapas:** dónde cayeron los saques o ataques y sus trayectorias, por set y por jugador.
-- **Imprimir / PDF:** en el diálogo de impresión elige "Guardar como PDF". Sale en A4 horizontal con el logo.
-- **Descargar CSV:** una fila por acción. Se abre directo en Excel.
+- **PDF:** en la pestaña "PDF" (o con "⬇ Descargar PDF" desde Estadísticas y Mapas) elige qué incluir
+  (estadísticas, mapa de ataque, mapa de saque) y el set, y toca "Descargar PDF". En la ventana de impresión elige
+  "Guardar como PDF". Sale en A4 horizontal, con el logo y una sección por página.
 
 Descarga el reporte antes de crear el siguiente partido: al crearlo se borra el anterior.

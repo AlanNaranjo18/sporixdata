@@ -19,7 +19,13 @@ export function Layout() {
   const rosterSaveFailed = useRosterStore((s) => s.saveFailed);
   const hasMatch = useMatchStore((s) => s.match !== null);
   const { pathname } = useLocation();
-  const matchRoutes: string[] = [ROUTES.scouting, ROUTES.report, ROUTES.maps];
+  const matchRoutes: string[] = [
+    ROUTES.scouting,
+    ROUTES.report,
+    ROUTES.maps,
+    ROUTES.players,
+    ROUTES.pdf,
+  ];
   const inMatch = hasMatch && matchRoutes.includes(pathname);
 
   return (

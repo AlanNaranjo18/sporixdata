@@ -65,7 +65,7 @@ Aceptación:
 Tareas:
 1. `domain/reports/*` puros con pruebas (E10 como referencia numérica).
 2. Pestaña Estadísticas (`#/partido/reporte`) con las tarjetas de indicadores, las secciones y los filtros de `docs/03` §6, y la gráfica de evolución. Pestaña Mapas (`#/partido/mapas`) con mapa de calor, flechas de trayectoria y distribución del armador en SVG. Ver `docs/referencias/`.
-3. Vista de impresión (A4 horizontal con el logo) y descarga CSV (`docs/02`, sección 5).
+3. Vista de impresión (A4 horizontal con el logo) y descarga CSV (`docs/02`, sección 5). *El CSV se quitó en la Fase 6 por decisión del usuario; el reporte sale solo en PDF.*
 4. Ayuda "?" con la fórmula de cada indicador.
 
 Aceptación:

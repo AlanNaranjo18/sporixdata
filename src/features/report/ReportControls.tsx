@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/Button';
-import { buildCsv, csvFilename } from '@/export/csv';
-import { downloadText } from '@/lib/download';
-import type { Match, MatchState } from '@/domain/types';
+import { ROUTES } from '@/app/routes';
+import { ButtonLink } from '@/components/Button';
+import type { Match } from '@/domain/types';
 import { Logo } from '@/components/Logo';
 
 const selectClass =
@@ -43,21 +42,11 @@ export function FilterSelect<T extends string | number>({
   );
 }
 
-/** Botones "Imprimir / PDF" y "Descargar CSV" (docs/03 §6, docs/02 §5). */
-export function ExportButtons({ match, state }: { match: Match; state: MatchState }) {
+/** Botón que lleva al apartado PDF (estadísticas y mapas en un solo documento). */
+export function ExportButtons() {
   return (
     <div className="flex gap-2 print:hidden">
-      <Button variant="secondary" onClick={() => window.print()}>
-        Imprimir / PDF
-      </Button>
-      <Button
-        variant="secondary"
-        onClick={() =>
-          downloadText(csvFilename(match), buildCsv(match, state), 'text/csv;charset=utf-8')
-        }
-      >
-        Descargar CSV
-      </Button>
+      <ButtonLink to={ROUTES.pdf}>⬇ Descargar PDF</ButtonLink>
     </div>
   );
 }

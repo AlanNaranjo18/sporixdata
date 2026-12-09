@@ -5,6 +5,8 @@ const TABS = [
   [ROUTES.scouting, 'Registro'],
   [ROUTES.report, 'Estadísticas'],
   [ROUTES.maps, 'Mapas'],
+  [ROUTES.players, 'Jugadores'],
+  [ROUTES.pdf, 'PDF'],
 ] as const;
 
 /** Pestañas del partido en la barra superior (docs/03). */

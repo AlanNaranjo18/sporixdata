@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -164,26 +164,38 @@ describe('Estadísticas', () => {
     );
   });
 
-  it('descargar CSV e imprimir', async () => {
+  it('apartado PDF: elegir secciones y descargar con el nombre del partido', async () => {
+    const user = userEvent.setup();
     seed(e10Events());
-    const created: Blob[] = [];
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, {
-        createObjectURL: (b: Blob) => (created.push(b), 'blob:x'),
-        revokeObjectURL: () => undefined,
-      }),
-    );
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => undefined);
-    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    let titleWhilePrinting = '';
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      titleWhilePrinting = document.title;
+    });
     renderAt(ROUTES.report);
-    fireEvent.click(screen.getByRole('button', { name: 'Descargar CSV' }));
-    expect(click).toHaveBeenCalledOnce();
-    expect(created[0]?.type).toBe('text/csv;charset=utf-8');
-    fireEvent.click(screen.getByRole('button', { name: 'Imprimir / PDF' }));
+    expect(screen.queryByRole('button', { name: /CSV/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: '⬇ Descargar PDF' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Reporte en PDF' })).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-stats')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-attack')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-serve')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: /Mapa de saque/ }));
+    expect(screen.queryByTestId('pdf-serve')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '⬇ Descargar PDF' }));
     expect(print).toHaveBeenCalledOnce();
+    expect(titleWhilePrinting).toMatch(/^sporixdata-\d{4}-\d{2}-\d{2}-/);
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.title).toBe('Reporte en PDF · SporixData');
+
+    await user.click(screen.getByRole('checkbox', { name: /Estadísticas/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Mapa de ataque/ }));
+    expect(screen.getByRole('button', { name: '⬇ Descargar PDF' })).toBeDisabled();
+    expect(screen.getByText('Elige al menos una sección.')).toBeInTheDocument();
+  });
+
+  it('PDF sin partido', () => {
+    renderAt(ROUTES.pdf);
+    expect(screen.getByText('No hay un partido en curso.')).toBeInTheDocument();
   });
 });
 
@@ -236,6 +248,33 @@ describe('Mapas', () => {
     view.unmount();
     useMatchStore.getState().discardMatch();
     renderAt(ROUTES.maps);
+    expect(screen.getByText('No hay un partido en curso.')).toBeInTheDocument();
+  });
+});
+
+describe('Jugadores', () => {
+  it('rendimiento por set y en el partido; elegir otro jugador', async () => {
+    const user = userEvent.setup();
+    seed(e10Events());
+    renderAt(ROUTES.players);
+    expect(screen.getByRole('heading', { level: 1, name: 'Jugadores' })).toBeInTheDocument();
+    // Por defecto, el que más puntos hizo.
+    const picker = screen.getByRole('group', { name: 'Elegir jugador' });
+    const pressed = within(picker)
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('aria-pressed') === 'true');
+    expect(pressed).toBeDefined();
+
+    await user.click(within(picker).getByRole('button', { name: /Cuatro/ }));
+    const hero = screen.getByRole('region', { name: /Resumen de #4/ });
+    expect(hero).toHaveTextContent('Opuesto');
+    const table = screen.getByRole('region', { name: /Por set y en el partido/ });
+    expect(within(table).getByRole('rowheader', { name: /Set 1/ })).toBeInTheDocument();
+    expect(within(table).getByRole('rowheader', { name: 'Partido' })).toBeInTheDocument();
+  });
+
+  it('sin partido', () => {
+    renderAt(ROUTES.players);
     expect(screen.getByText('No hay un partido en curso.')).toBeInTheDocument();
   });
 });

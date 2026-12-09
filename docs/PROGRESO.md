@@ -212,6 +212,12 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
   - En local las 6 pruebas pasan con el Edge instalado (`PW_CHANNEL=msedge`). En CI se instala Chromium y corre `npm run test:e2e`.
 - **Guía de usuario:** `docs/GUIA-USUARIO.md` con el flujo, los códigos, las evaluaciones, el código rápido, los atajos y las salidas.
 - **README:** uso, desarrollo y pasos para publicar en Cloudflare Pages.
+- **Pedidos del usuario del 2026-12-09, después de la mejora visual:**
+  - **Mapa de calor térmico:** cada acción es un punto difuminado y la densidad se tiñe de azul a amarillo, naranja y rojo. La intensidad es relativa a la zona con más acciones y solo se dibujan las 8 trayectorias más frecuentes, para que un partido completo (143 ataques) se siga leyendo.
+  - **Apartado PDF** (`#/partido/pdf`): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque, rendimiento por jugador) y el set. "Descargar PDF" abre la impresión con el nombre `sporixdata-fecha-rival`. Con un partido de 5 sets salen 12 páginas A4 horizontales.
+  - **Sin CSV:** se quitó la descarga CSV (`export/csv.ts`, `lib/download.ts`); el reporte sale solo en PDF. Se actualizaron `docs/02`, `docs/03`, `docs/04` y `CLAUDE.md`.
+  - **Apartado Jugadores** (`#/partido/jugadores`): rendimiento de cada jugador por set y en el partido, con la función de dominio `playerPerformance` y sus pruebas.
+  - Tiempo máximo de las pruebas subido a 15 s: las pruebas de pantallas completas pasaban de 5 s cuando corren todas juntas.
 - **Mejora visual** pedida por el usuario el 2026-12-09:
   - Colores del logo: azul marino `#011428`, azul `#0b74de`, celeste `#0aa6dc` y turquesa `#10d9c4`.
   - Degradado azul → turquesa en los botones principales, la línea bajo la cabecera y el texto "Data" del logo.

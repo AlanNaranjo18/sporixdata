@@ -29,6 +29,11 @@ const THERMAL = {
 };
 /** Ángulo áureo: reparte los puntos de una zona en espiral, sin azar (la imagen es estable). */
 const GOLDEN = 2.399963;
+/** Puntos que dibuja la zona más caliente; con opacidad DOT_ALPHA, al sumarse llegan al rojo. */
+const HEAT_DOTS = 7;
+const DOT_ALPHA = 0.42;
+/** Trayectorias que se dibujan como máximo (las más frecuentes). */
+const MAX_ARROWS = 8;
 
 /** Puntos de calor de una zona: `count` posiciones alrededor del centro. */
 function heatPoints(cx: number, cy: number, count: number, seed: number): [number, number][] {
@@ -46,7 +51,13 @@ function heatPoints(cx: number, cy: number, count: number, seed: number): [numbe
 export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
   const uid = useId().replace(/:/g, '');
   // Opacidad de cada punto: la zona con más acciones llega casi al rojo pleno.
-  const pointAlpha = map.maxHeat === 0 ? 0 : Math.max(0.6, 1 - Math.pow(0.04, 1 / map.maxHeat));
+  // La intensidad es relativa a la zona con más acciones: esa llega al rojo y las demás se escalan.
+  const dots = (count: number) =>
+    count === 0 ? 0 : Math.max(1, Math.round((HEAT_DOTS * count) / Math.max(1, map.maxHeat)));
+  // Solo las trayectorias principales, para que la cancha se siga leyendo con muchos datos.
+  const arrows = [...map.arrows]
+    .sort((a, b) => b.count - a.count)
+    .filter((a, i, all) => i < MAX_ARROWS && a.count >= (all[0]?.count ?? 0) * 0.25);
   const maxArrow = Math.max(1, ...map.arrows.map((a) => a.count));
   const summary = Object.entries(map.heat)
     .filter(([, count]) => count > 0)
@@ -166,11 +177,14 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
       <g clipPath={`url(#${uid}-rival)`} filter={`url(#${uid}-thermal)`}>
         {THEIR_ZONES.map((row, r) =>
           row.map((zone, c) =>
-            heatPoints(HALF + c * CELL + CELL / 2, r * CELL + CELL / 2, map.heat[zone], zone).map(
-              ([x, y], k) => (
-                <circle key={`h${zone}-${k}`} cx={x} cy={y} r={30} fillOpacity={pointAlpha} />
-              ),
-            ),
+            heatPoints(
+              HALF + c * CELL + CELL / 2,
+              r * CELL + CELL / 2,
+              dots(map.heat[zone]),
+              zone,
+            ).map(([x, y], k) => (
+              <circle key={`h${zone}-${k}`} cx={x} cy={y} r={30} fillOpacity={DOT_ALPHA} />
+            )),
           ),
         )}
       </g>
@@ -216,7 +230,7 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
       <circle cx={HALF} cy={HALF + PAD - 10} r={7} fill="#334155" />
 
       {/* Trayectorias: curvas con degradado (tenue al salir, intenso al llegar) */}
-      {map.arrows.map((a) => {
+      {arrows.map((a) => {
         const [x1, y1] = center(OUR_ZONES, a.from, 0);
         const [x2, y2] = center(THEIR_ZONES, a.to, HALF);
         const tx = x2 - 16;

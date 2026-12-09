@@ -16,6 +16,8 @@ export default defineConfig({
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // Las pruebas de pantallas completas tardan más de 5 s cuando corren todas en paralelo.
+    testTimeout: 15000,
     coverage: {
       provider: 'v8',
       include: ['src/domain/**/*.ts'],

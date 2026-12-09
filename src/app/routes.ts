@@ -7,4 +7,6 @@ export const ROUTES = {
   scouting: '/partido/registro',
   report: '/partido/reporte',
   maps: '/partido/mapas',
+  players: '/partido/jugadores',
+  pdf: '/partido/pdf',
 } as const;

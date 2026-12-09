@@ -15,17 +15,29 @@ import { ExportButtons, FilterSelect, PrintHeader, Section } from './ReportContr
 import { ZoneBars } from './ZoneBars';
 import { setOptions } from './setOptions';
 
-type MapSkill = 'S' | 'A';
+export type MapSkill = 'S' | 'A';
 const SKILL_OPTIONS: { value: MapSkill; label: string }[] = [
   { value: 'A', label: 'Ataque' },
   { value: 'S', label: 'Saque' },
 ];
 const COLORS: Record<MapSkill, string> = { A: '#ef4444', S: '#0b74de' };
 
-function Maps({ match, state }: { match: Match; state: MatchState }) {
-  const [setNumber, setSetNumber] = useState<number | null>(null);
-  const [skill, setSkill] = useState<MapSkill>('A');
-  const [playerId, setPlayerId] = useState<string | null>(null);
+/** `fixed`: el mapa va dentro del PDF, con ese set y fundamento y sin controles. */
+export function Maps({
+  match,
+  state,
+  fixed,
+}: {
+  match: Match;
+  state: MatchState;
+  fixed?: { setNumber: number | null; skill: MapSkill };
+}) {
+  const [chosenSet, setSetNumber] = useState<number | null>(null);
+  const [chosenSkill, setSkill] = useState<MapSkill>('A');
+  const [chosenPlayer, setPlayerId] = useState<string | null>(null);
+  const setNumber = fixed ? fixed.setNumber : chosenSet;
+  const skill = fixed ? fixed.skill : chosenSkill;
+  const playerId = fixed ? null : chosenPlayer;
 
   const actions = useMemo(
     () => filterActions(state.actions, { setNumber, rotation: null }),
@@ -53,34 +65,36 @@ function Maps({ match, state }: { match: Match; state: MatchState }) {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4 print:gap-2">
       <PrintHeader match={match} title="Mapas" filters={filterText} />
-      <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <div className="mr-auto">
-          <PageTitle>Mapas</PageTitle>
-          <p className="-mt-3 text-slate-600">
-            NOSOTROS vs {match.opponentName} · {match.date}
-          </p>
+      {!fixed && (
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
+          <div className="mr-auto">
+            <PageTitle>Mapas</PageTitle>
+            <p className="-mt-3 text-slate-600">
+              NOSOTROS vs {match.opponentName} · {match.date}
+            </p>
+          </div>
+          <FilterSelect
+            label="Set"
+            value={setNumber}
+            options={setOptions(state)}
+            onChange={setSetNumber}
+          />
+          <FilterSelect
+            label="Fundamento"
+            allLabel={null}
+            value={skill}
+            options={SKILL_OPTIONS}
+            onChange={(v) => setSkill(v ?? 'A')}
+          />
+          <FilterSelect
+            label="Jugador"
+            value={activePlayer}
+            options={playerOptions}
+            onChange={setPlayerId}
+          />
+          <ExportButtons />
         </div>
-        <FilterSelect
-          label="Set"
-          value={setNumber}
-          options={setOptions(state)}
-          onChange={setSetNumber}
-        />
-        <FilterSelect
-          label="Fundamento"
-          allLabel={null}
-          value={skill}
-          options={SKILL_OPTIONS}
-          onChange={(v) => setSkill(v ?? 'A')}
-        />
-        <FilterSelect
-          label="Jugador"
-          value={activePlayer}
-          options={playerOptions}
-          onChange={setPlayerId}
-        />
-        <ExportButtons match={match} state={state} />
-      </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem] print:grid-cols-[1fr_16rem]">
         <Section title={`${skillLabel}: destino y trayectorias`}>

@@ -290,9 +290,21 @@ const ORIGIN_ORDER: PointType[] = [
   'other',
 ];
 
-function Report({ match, state }: { match: Match; state: MatchState }) {
-  const [setNumber, setSetNumber] = useState<number | null>(null);
-  const [rotation, setRotation] = useState<number | null>(null);
+/** `fixedSet`: el reporte va dentro del PDF, con ese filtro de set y sin controles. */
+export function Report({
+  match,
+  state,
+  fixedSet,
+}: {
+  match: Match;
+  state: MatchState;
+  fixedSet?: number | null;
+}) {
+  const [chosenSet, setSetNumber] = useState<number | null>(null);
+  const [chosenRotation, setRotation] = useState<number | null>(null);
+  const embedded = fixedSet !== undefined;
+  const setNumber = embedded ? fixedSet : chosenSet;
+  const rotation = embedded ? null : chosenRotation;
   const indoor = match.modality === 'indoor';
 
   const data = useMemo(() => {
@@ -321,30 +333,32 @@ function Report({ match, state }: { match: Match; state: MatchState }) {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4 print:gap-2">
       <PrintHeader match={match} title="Estadísticas" filters={filterText} />
-      <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <div className="mr-auto">
-          <PageTitle>Estadísticas</PageTitle>
-          <p className="-mt-3 text-slate-600">
-            NOSOTROS vs {match.opponentName} · {match.date}
-          </p>
-        </div>
-        <FilterSelect
-          label="Set"
-          value={setNumber}
-          options={setOptions(state)}
-          onChange={setSetNumber}
-        />
-        {indoor && (
+      {!embedded && (
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
+          <div className="mr-auto">
+            <PageTitle>Estadísticas</PageTitle>
+            <p className="-mt-3 text-slate-600">
+              NOSOTROS vs {match.opponentName} · {match.date}
+            </p>
+          </div>
           <FilterSelect
-            label="Rotación"
-            allLabel="Todas"
-            value={rotation}
-            options={ROTATION_OPTIONS}
-            onChange={setRotation}
+            label="Set"
+            value={setNumber}
+            options={setOptions(state)}
+            onChange={setSetNumber}
           />
-        )}
-        <ExportButtons match={match} state={state} />
-      </div>
+          {indoor && (
+            <FilterSelect
+              label="Rotación"
+              allLabel="Todas"
+              value={rotation}
+              options={ROTATION_OPTIONS}
+              onChange={setRotation}
+            />
+          )}
+          <ExportButtons />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:grid-cols-4">
         <Card

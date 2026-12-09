@@ -18,7 +18,7 @@ Logo de SporixData en la barra superior de todas las pantallas.
 
 Estilo general: fondo gris claro, tarjetas blancas con esquinas redondeadas y sombra suave, y los colores de la marca (`brand-navy`, `brand-blue` y `brand-teal`).
 
-**Navegación durante el partido:** pestañas en la barra superior, **Registro · Estadísticas · Mapas**, disponibles en cualquier momento del partido (no solo al final). No hay menú lateral, avatar ni secciones de Equipos o Partidos.
+**Navegación durante el partido:** pestañas en la barra superior, **Registro · Estadísticas · Mapas · Jugadores · PDF**, disponibles en cualquier momento del partido (no solo al final). No hay menú lateral, avatar ni secciones de Equipos o Partidos.
 
 ## 1. Pantallas
 
@@ -31,6 +31,8 @@ Estilo general: fondo gris claro, tarjetas blancas con esquinas redondeadas y so
 | `#/partido/registro` | Registro en vivo | Sección 2 |
 | `#/partido/reporte` | Estadísticas (reporte) | Sección 6, sin los mapas. Pestaña "Estadísticas" |
 | `#/partido/mapas` | Mapas | Sección 6, mapas de saque y ataque. Pestaña "Mapas" |
+| `#/partido/jugadores` | Jugadores | Sección 6, rendimiento de cada jugador por set y en el partido. Pestaña "Jugadores" |
+| `#/partido/pdf` | Reporte en PDF | Sección 6, elegir secciones y descargar el PDF. Pestaña "PDF" |
 
 ## 2. Pantalla de registro (horizontal)
 
@@ -67,7 +69,7 @@ Basada en `docs/referencias/registro-en-vivo.png`.
 - Tocar un evento del panel abre el editor (cambiar cualquier campo o borrarlo).
 - Siempre visible: el último punto otorgado y por qué ("Punto rival: bloqueo"), para evitar dobles puntos.
 - Al terminar un set: diálogo "Set 2 para NOSOTROS 25–21" con botones "Descargar reporte" e "Iniciar set 3".
-- Al terminar el partido: pantalla de cierre con "Ver reporte", "Imprimir / PDF" y "Descargar CSV".
+- Al terminar el partido: pantalla de cierre con "Ver reporte" y "Descargar PDF".
 - Wake Lock activo mientras se está en esta pantalla.
 
 ## 3. Flujo de registro
@@ -112,8 +114,10 @@ Secciones de Estadísticas, con filtro por set:
 - **Rotaciones (piso) / Sacadores (playa):** sideout y break por rotación P1–P6, o break por sacador.
 - **Ataque:** K1 frente a K2, ataque según la calidad de la recepción y distribución del armador por zona.
 - **Mapas** (pestaña propia): cancha horizontal en SVG con un mapa de calor por zona de destino y flechas de la zona de inicio a la de fin, para saque y ataque. Se filtran por set, fundamento y jugador. Al lado va el panel de distribución del armador por zona, con barras.
+- **Jugadores** (pestaña propia; pedido del usuario del 2026-12-09): se elige un jugador (por defecto, el de más puntos) y se ve su tarjeta del partido (puntos, balance, kill % de ataque, recepción positiva, eficiencia de saque), barras de puntos y errores por set y una tabla con una fila por set (con su marcador) y la fila "Partido". Vale para el partido en curso y el terminado.
+- **PDF** (pestaña propia; única salida): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque y, opcional, una página por jugador) y el set, y "Descargar PDF" abre la impresión para guardar como PDF (`docs/02` §5).
 - **Evolución:** gráfica del marcador por rally.
-- Cada indicador tiene un "?" con su fórmula. Botones: "Imprimir / PDF" y "Descargar CSV".
+- Cada indicador tiene un "?" con su fórmula. Botón "Descargar PDF", que lleva al apartado PDF (estadísticas y mapas en un solo documento; sin CSV).
 
 ## 7. Estilo y accesibilidad
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addPlayers, opponentErrors } from './helpers';
 
-test('piso: plantilla → partido de 3 sets → estadísticas y CSV', async ({ page }) => {
+test('piso: plantilla → partido de 3 sets → estadísticas y PDF', async ({ page }) => {
   await addPlayers(page, [
     [1, 'Ana', 'Armador'],
     [2, 'Bea', 'Punta'],
@@ -55,11 +55,14 @@ test('piso: plantilla → partido de 3 sets → estadísticas y CSV', async ({ p
   await expect(sets.getByRole('row', { name: /Set 3/ })).toContainText('25');
   await expect(page.getByRole('region', { name: 'Rotaciones' })).toBeVisible();
 
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Descargar CSV' }).click();
-  expect((await download).suggestedFilename()).toMatch(
-    /^sporixdata-\d{4}-\d{2}-\d{2}-tigres\.csv$/,
-  );
+  await page.getByRole('link', { name: '⬇ Descargar PDF' }).click();
+  await expect(page.getByRole('heading', { name: 'Reporte en PDF', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('pdf-attack')).toBeVisible();
+  await expect(page.getByRole('button', { name: '⬇ Descargar PDF' })).toBeEnabled();
+  await page.getByRole('link', { name: 'Jugadores' }).click();
+  await expect(page.getByRole('heading', { name: 'Jugadores', level: 1 })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Partido' })).toBeVisible();
+  await page.getByRole('link', { name: 'Estadísticas' }).click();
 
   // El partido sobrevive a una recarga.
   await page.reload();

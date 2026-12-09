@@ -63,7 +63,7 @@ npm run coverage     # cobertura (src/domain >= 95 % líneas y ramas)
 src/
   domain/     # TypeScript PURO. Prohibido importar React, Zustand o APIs del navegador.
   storage/    # localStorage: plantilla y partido en curso (con try/catch y schemaVersion)
-  export/     # CSV y utilidades de impresión
+  export/     # utilidades del PDF (nombre del archivo)
   store/      # Zustand: conecta UI <-> domain <-> storage
   features/   # pantallas: home, roster, match-setup, scouting, report
   components/ # componentes de UI reutilizables

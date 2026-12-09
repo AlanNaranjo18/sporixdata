@@ -213,13 +213,13 @@ function SetOverPanel({
           </h2>
           <div className="flex flex-wrap gap-3">
             <ButtonLink to={ROUTES.report}>Ver reporte</ButtonLink>
+            <ButtonLink to={ROUTES.pdf} variant="secondary">
+              ⬇ Descargar PDF
+            </ButtonLink>
             <Button variant="secondary" onClick={onUndo}>
               Deshacer el último punto
             </Button>
           </div>
-          <p className="text-sm text-slate-600">
-            "Imprimir / PDF" y "Descargar CSV" llegan con los reportes (Fase 4).
-          </p>
         </>
       ) : (
         <>

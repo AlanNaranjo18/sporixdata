@@ -20,7 +20,7 @@ src/
     rosterStorage.ts  # plantilla en localStorage
     matchStorage.ts   # partido en curso en localStorage
   export/
-    csv.ts            # descarga CSV
+    filename.ts       # nombre del archivo PDF
   store/
     rosterStore.ts
     matchStore.ts     # partido + estado derivado memoizado + deshacer/rehacer
@@ -144,10 +144,8 @@ export interface MatchState {
 
 ## 5. Salidas
 
-- **PDF:** vista del reporte con CSS `@media print` (A4 horizontal, logo en el encabezado) y botón "Imprimir / guardar PDF" que llama a `window.print()`. Sin librerías de PDF.
-- **CSV:** separador `;`, UTF-8 **con BOM** (para Excel en español), decimales con coma, una fila por acción. Columnas:
-  `fecha;rival;modalidad;set;rally;marcador_nuestro_antes;marcador_rival_antes;saca;numero;jugador;fundamento;tipo;evaluacion;zona_inicio;zona_fin;fase;recepcion_previa;rotacion;sacador;punto_para;hora`
-  Los puntos del rival y los errores del rival van como filas con `fundamento` = `PUNTO_RIVAL` o `ERROR_RIVAL`.
+- **PDF (única salida):** apartado "PDF" (`/partido/pdf`) donde se eligen las secciones (estadísticas, mapa de ataque, mapa de saque) y el set. "Descargar PDF" llama a `window.print()` con CSS `@media print` (A4 horizontal, logo en el encabezado, una sección por página) y el título del documento `sporixdata-AAAA-MM-DD-rival`, que el navegador propone como nombre al guardar. Sin librerías de PDF.
+- **Sin CSV** (decisión del usuario del 2026-12-09: el reporte se descarga solo en PDF).
 
 ## 6. Pruebas
 
