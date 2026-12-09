@@ -1,0 +1,12 @@
+// Publicación en Cloudflare (Pages en la plataforma de Workers): solo archivos estáticos de dist/.
+// Publicar: npm run build && npx wrangler@4.172.1 deploy
+{
+  "name": "sporixdata",
+  "compatibility_date": "2026-12-07",
+  // Sin registros ni analíticas (CLAUDE.md: nada de telemetría).
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

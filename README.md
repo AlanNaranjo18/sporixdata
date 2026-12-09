@@ -28,16 +28,15 @@ npm run test:e2e     # E2E en 1280×800 y 844×390 (celular horizontal)
 En local, las E2E pueden usar el Edge o el Chrome instalados en lugar de descargar Chromium:
 `PW_CHANNEL=msedge npm run test:e2e` (en PowerShell: `$env:PW_CHANNEL='msedge'; npm run test:e2e`).
 
-## Publicar en Cloudflare Pages
+## Publicar en Cloudflare
 
-La app es estática (HashRouter, sin reglas de reescritura ni variables de entorno).
+Publicada en **https://sporixdata.ssparfumss.workers.dev** (Cloudflare Pages en la plataforma de Workers, solo
+archivos estáticos; configuración en `wrangler.jsonc`).
 
-1. Sube el repositorio a GitHub y comprueba que la integración continua (`.github/workflows/ci.yml`) quede en verde.
-2. En Cloudflare: **Workers & Pages → Create → Pages → Connect to Git** y elige el repositorio.
-3. Configuración de compilación:
-   - Framework preset: **None** (o Vite)
-   - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Variable de entorno `NODE_VERSION` = `24`
-4. Guarda y despliega. Cada `push` a la rama principal publica una versión nueva.
-5. Marca la versión: `git tag v1.0.0 && git push origin v1.0.0`.
+Para publicar una versión nueva (la primera vez, `npx wrangler@4.172.1 login`):
+
+```
+npm run check
+npm run build
+npx wrangler@4.172.1 deploy
+```

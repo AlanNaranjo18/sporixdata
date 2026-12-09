@@ -8,7 +8,7 @@
 | 3 — Pantalla de registro | Cerrada | 2026-12-09 |
 | 4 — Reportes y descargas | Cerrada | 2026-12-09 |
 | 5 — Voleibol de playa | Cerrada | 2026-12-09 |
-| 6 — Pulido y lanzamiento | Falta publicar | |
+| 6 — Pulido y lanzamiento | Publicada (falta la prueba con un usuario nuevo) | |
 
 ## Bitácora
 
@@ -224,6 +224,8 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
   - Portada con el logo, tarjetas con sombra azulada y marcador del registro en azul marino.
   - Cancha del registro rediseñada: celeste grisáceo con franjas, líneas azul marino, líneas de 3 m que siguen punteadas por fuera, red con malla y postes, jugadores en círculos blancos con halo celeste al seleccionarlos.
   - Mapa de calor como el de la imagen de referencia: fondo celeste, cancha color arena, manchas de calor difuminadas de rojo a amarillo y trayectorias curvas con degradado (rojo en ataque, azul en saque).
+
+- **Publicación (2026-12-09):** subida directa con `wrangler deploy` a https://sporixdata.ssparfumss.workers.dev (Cloudflare Pages, ahora dentro de Workers; solo archivos estáticos de `dist/`). Wrangler intentó configurar el proyecto por su cuenta (plugin `@cloudflare/vite-plugin`, dependencias sin versión fija y el script `preview` cambiado); se deshizo y queda solo `wrangler.jsonc` mínimo, sin registros (`observability` apagado).
 
 **Criterios de aceptación**
 - **`npm run check` y `npm run test:e2e` en verde en la integración continua:**
