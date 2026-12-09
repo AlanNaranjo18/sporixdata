@@ -1,5 +1,6 @@
 import { ALLOWED_EVALS, KINDS_BY_SKILL, MATCH_FORMATS, MAX_SUBS_PER_SET } from './constants';
 import { assertNever } from './assertNever';
+import { beachPointNotices, isValidServingOrder, type BeachNotice } from './rules/beach';
 import { isSetOver, pointFor, pointTypeFor, setsToWin, setTarget } from './rules/common';
 import {
   LIBERO_AUTO_OUT_INDEX,
@@ -51,6 +52,8 @@ interface Working {
   setterId: string | null;
   rotation: number | null;
   liberoOnCourt: { liberoId: string; replacedId: string } | null;
+  servingOrder: [string, string] | null;
+  nextServerIndex: 0 | 1 | null;
   rallies: Rally[];
   openRally: Rally | null;
   ralliesInSet: number;
@@ -67,10 +70,6 @@ interface Working {
  * Pura y determinista: sin fechas, aleatoriedad ni APIs del navegador.
  */
 export function replay(match: Match): MatchState {
-  if (match.modality === 'beach') {
-    throw new Error('El replay de playa se implementa en la Fase 5.');
-  }
-
   const w: Working = {
     match,
     sets: [],
@@ -84,6 +83,8 @@ export function replay(match: Match): MatchState {
     setterId: null,
     rotation: null,
     liberoOnCourt: null,
+    servingOrder: null,
+    nextServerIndex: null,
     rallies: [],
     openRally: null,
     ralliesInSet: 0,
@@ -111,8 +112,8 @@ export function replay(match: Match): MatchState {
     setterId: w.setterId,
     rotation: w.rotation,
     liberoOnCourt: w.liberoOnCourt,
-    servingOrder: null,
-    nextServerIndex: null,
+    servingOrder: w.servingOrder,
+    nextServerIndex: w.nextServerIndex,
     rallies: w.rallies,
     currentRally: w.openRally,
     actions: w.actions,
@@ -150,16 +151,17 @@ function processEvent(w: Working, event: MatchEvent): void {
       awardPoint(w, event);
       break;
     case 'substitution':
-      handleSubstitution(w, event);
-      break;
     case 'liberoIn':
-      handleLiberoIn(w, event);
-      break;
     case 'liberoOut':
-      handleLiberoOut(w, event);
-      break;
     case 'setterChange':
-      handleSetterChange(w, event);
+      if (w.match.modality === 'beach') {
+        diag(w, event, 'error', 'INVALID_FOR_BEACH', 'Este evento no existe en playa; se ignora.');
+        break;
+      }
+      if (event.type === 'substitution') handleSubstitution(w, event);
+      else if (event.type === 'liberoIn') handleLiberoIn(w, event);
+      else if (event.type === 'liberoOut') handleLiberoOut(w, event);
+      else handleSetterChange(w, event);
       break;
     case 'timeout':
       handleTimeout(w, w.current, event);
@@ -199,7 +201,18 @@ function startSet(w: Working, event: Extract<MatchEvent, { type: 'setStart' }>):
     );
     return;
   }
-  if (!isValidLineup(event.lineup)) {
+  const beach = w.match.modality === 'beach';
+  if (beach && !isValidServingOrder(event.servingOrder)) {
+    diag(
+      w,
+      event,
+      'error',
+      'INVALID_SERVING_ORDER',
+      'El orden de saque debe tener 2 jugadores distintos.',
+    );
+    return;
+  }
+  if (!beach && !isValidLineup(event.lineup)) {
     diag(w, event, 'error', 'INVALID_LINEUP', 'La alineación debe tener 6 jugadores distintos.');
     return;
   }
@@ -215,9 +228,19 @@ function startSet(w: Working, event: Extract<MatchEvent, { type: 'setStart' }>):
   w.sets.push(set);
   w.current = set;
   w.servingSide = event.firstServe;
-  w.lineup = event.lineup;
-  w.setterId = event.setterId ?? null;
-  w.rotation = rotationOf(event.lineup, w.setterId);
+  if (isValidServingOrder(event.servingOrder) && beach) {
+    w.servingOrder = event.servingOrder;
+    w.lineup = null;
+    w.setterId = null;
+    w.rotation = null;
+    // docs/01 §5: si sacamos, empieza el primero del orden; si saca el rival, el primero sacará al ganar.
+    w.server = event.firstServe === 'us' ? event.servingOrder[0] : null;
+    w.nextServerIndex = event.firstServe === 'us' ? 1 : 0;
+  } else if (isValidLineup(event.lineup)) {
+    w.lineup = event.lineup;
+    w.setterId = event.setterId ?? null;
+    w.rotation = rotationOf(event.lineup, w.setterId);
+  }
   w.liberoOnCourt = null;
   w.openRally = null;
   w.ralliesInSet = 0;
@@ -362,10 +385,26 @@ function awardPoint(w: Working, event: MatchEvent): void {
     syncServer(w);
   }
   checkSetEnd(w, set);
+  if (w.match.modality === 'beach' && !set.finished) {
+    const decisive = set.setNumber === setsToWin(w.match) * 2 - 1;
+    for (const notice of beachPointNotices(set.score, decisive)) {
+      diag(w, event, 'info', notice, BEACH_NOTICE_MESSAGES[notice]);
+    }
+  }
 }
 
-/** Piso: rotar al ganar el saque; el líbero que llega a P4 sale solo. */
+const BEACH_NOTICE_MESSAGES: Record<BeachNotice, string> = {
+  SWITCH_SIDES: 'Cambio de cancha.',
+  TECHNICAL_TIMEOUT: 'Tiempo técnico.',
+};
+
+/** Piso: rotar al ganar el saque (el líbero que llega a P4 sale solo). Playa: siguiente sacador. */
 function gainServe(w: Working, event: MatchEvent): void {
+  if (w.servingOrder !== null && w.nextServerIndex !== null) {
+    w.server = w.servingOrder[w.nextServerIndex];
+    w.nextServerIndex = w.nextServerIndex === 0 ? 1 : 0;
+    return;
+  }
   const lineup = lineupOrThrow(w);
   let next = rotate(lineup);
   const libero = w.liberoOnCourt;
@@ -379,8 +418,12 @@ function gainServe(w: Working, event: MatchEvent): void {
     rotationOf(next, w.setterId) ?? (w.rotation === null ? null : previousRotation(w.rotation));
 }
 
-/** Sacador = jugador en P1 cuando sacamos; `null` cuando saca el rival. */
+/** Sacador = jugador en P1 cuando sacamos (playa: lo fija `gainServe`); `null` cuando saca el rival. */
 function syncServer(w: Working): void {
+  if (w.match.modality === 'beach') {
+    if (w.servingSide !== 'us') w.server = null;
+    return;
+  }
   w.server = w.servingSide === 'us' && w.lineup !== null ? w.lineup[0] : null;
 }
 
@@ -548,6 +591,10 @@ function handleLineupCorrection(
   w: Working,
   event: Extract<MatchEvent, { type: 'lineupCorrection' }>,
 ): void {
+  if (w.match.modality === 'beach') {
+    handleBeachCorrection(w, event);
+    return;
+  }
   if (event.lineup !== undefined && !isValidLineup(event.lineup)) {
     diag(w, event, 'error', 'INVALID_LINEUP', 'La alineación debe tener 6 jugadores distintos.');
     return;
@@ -559,6 +606,47 @@ function handleLineupCorrection(
     syncRotationFromSetter(w);
   }
   if (event.servingSide !== undefined) w.servingSide = event.servingSide;
+  syncServer(w);
+}
+
+/**
+ * Playa: corrige el orden de saque y/o el lado al saque. Si pasamos a sacar, saca el siguiente del
+ * orden; si ya sacábamos y el sacador sigue en la pareja, no cambia.
+ */
+function handleBeachCorrection(
+  w: Working,
+  event: Extract<MatchEvent, { type: 'lineupCorrection' }>,
+): void {
+  if (event.lineup !== undefined) {
+    diag(
+      w,
+      event,
+      'error',
+      'INVALID_FOR_BEACH',
+      'En playa no hay alineación de 6; el evento se ignora.',
+    );
+    return;
+  }
+  if (event.servingOrder !== undefined && !isValidServingOrder(event.servingOrder)) {
+    diag(
+      w,
+      event,
+      'error',
+      'INVALID_SERVING_ORDER',
+      'El orden de saque debe tener 2 jugadores distintos.',
+    );
+    return;
+  }
+  if (event.servingOrder !== undefined) w.servingOrder = event.servingOrder;
+  if (event.servingSide !== undefined) w.servingSide = event.servingSide;
+  const order = w.servingOrder;
+  if (
+    w.servingSide === 'us' &&
+    order !== null &&
+    (w.server === null || !order.includes(w.server))
+  ) {
+    gainServe(w, event);
+  }
   syncServer(w);
 }
 

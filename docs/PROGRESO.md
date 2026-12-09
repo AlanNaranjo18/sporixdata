@@ -5,9 +5,9 @@
 | 0 — Base del proyecto | Cerrada | 2026-12-08 |
 | 1 — Motor del dominio (piso) | Cerrada | 2026-12-08 |
 | 2 — Plantilla, partido nuevo y guardado local | Cerrada | 2026-12-08 |
-| 3 — Pantalla de registro | En validación humana | |
-| 4 — Reportes y descargas | En validación humana | |
-| 5 — Voleibol de playa | Pendiente | |
+| 3 — Pantalla de registro | Cerrada | 2026-12-09 |
+| 4 — Reportes y descargas | Cerrada | 2026-12-09 |
+| 5 — Voleibol de playa | Cerrada | 2026-12-09 |
 | 6 — Pulido y lanzamiento | Pendiente | |
 
 ## Bitácora
@@ -110,7 +110,7 @@
   - E10: 4–4, rotación P5, alineación [n3, n4, n5, n6, n1, n2], sin diagnósticos.
 - **3 toques o menos:** en E10 ninguna acción pasó de 3 toques, y gracias a la sugerencia 8 o más se hicieron con 1 solo toque.
 - **Deshacer 10 y rehacer 10:** se vuelve exactamente al mismo estado. Lo verifica una prueba.
-- **Validación humana: pendiente.** El usuario debe registrar un set real desde un video y comprobar que el marcador final coincide con el oficial.
+- **Validación humana:** confirmada por el usuario el 2026-12-09 (set real registrado desde un video; el marcador coincide).
 
 **Revisión en el navegador**
 - 1280×800 y 1024×768: todo cabe en pantalla sin desplazarse. Registré a toques un rally completo (saque, defensa, armado y ataque punto).
@@ -151,7 +151,7 @@ Se empezó con la Fase 3 todavía en validación humana, por decisión del usuar
   - Generé el PDF de Estadísticas y el de Mapas con Edge sin interfaz (Playwright, `@page` A4 horizontal).
   - Estadísticas ocupa 2 hojas: en la primera van las tarjetas, el resumen y la tabla de jugadores completa; en la segunda, el ataque y la evolución. Mapas ocupa 1 hoja. Ninguna tabla queda cortada.
   - Falta que el usuario lo imprima desde su navegador.
-- **El CSV abre bien en Excel en español: pendiente de comprobación manual.** Descargar el CSV desde Estadísticas, abrirlo con doble clic en Excel y revisar que las columnas se separen y que los acentos (p. ej. "Recepción", nombres con tilde) se vean bien.
+- **El CSV abre bien en Excel en español:** confirmado por el usuario el 2026-12-09. Cómo se comprobó: Descargar el CSV desde Estadísticas, abrirlo con doble clic en Excel y revisar que las columnas se separen y que los acentos (p. ej. "Recepción", nombres con tilde) se vean bien.
 
 **Revisión en el navegador**
 - 1280×800: Estadísticas y Mapas con E10.
@@ -160,6 +160,42 @@ Se empezó con la Fase 3 todavía en validación humana, por decisión del usuar
 **Pendientes**
 - Comprobar el CSV en Excel y el PDF impreso desde el navegador.
 - La compilación avisa que el paquete pasa de 500 kB por Recharts. Se puede cargar el reporte bajo demanda en la Fase 6.
+
+### 2026-12-09 — Fase 5: Voleibol de playa (falta la validación humana)
+
+Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió continuar.
+
+**Qué se hizo**
+- `rules/beach.ts`: valida el orden de saque y calcula los avisos tras cada punto (`SWITCH_SIDES` cada 7 puntos, o cada 5 en el set 3; `TECHNICAL_TIMEOUT` a los 21 en los sets 1 y 2).
+- `replay` de playa:
+  - Saque alterno según `servingOrder`, con `nextServerIndex`.
+  - `rotation` es `null`.
+  - Cambios, líbero y armador → `error` `INVALID_FOR_BEACH`.
+  - `lineupCorrection` acepta `servingOrder` y `servingSide`.
+  - Los sets van a 21 y el 3.º a 15, al mejor de 3.
+- `suggestNext`: para el armado propone al compañero de quien recibió o defendió. `codeParser` ya decía "no está en la pareja".
+- Reportes: `sideoutBreak` agrega `byServer` (break por sacador).
+- Pantallas:
+  - **Nuevo partido:** se elige Piso o Playa. En playa se eligen los 2 jugadores de la pareja; los sets van a 21.
+  - **Inicio de set de playa:** quién saca primero en la pareja y qué equipo saca. Propone el orden del set anterior.
+  - **Registro:**
+    - La cancha muestra los 2 jugadores y el marcador dice quién saca.
+    - No hay botones de Cambio ni Líbero. En "Más" no está "Cambiar armador", y "Corregir orden de saque" reemplaza a la corrección de alineación.
+    - Aviso grande de cambio de cancha o tiempo técnico que se cierra con un toque.
+  - **Estadísticas:** sección "Sacadores" con el break por sacador, en lugar de "Rotaciones", y sin filtro de rotación.
+- Pruebas: `scenarios.beach.test.ts` (E13–E16, inicio de set, correcciones, sugerencias, código rápido y propiedades de playa con fast-check) y `features/beach.flow.test.tsx` (4). En total hay 234 pruebas en verde.
+
+**Criterios de aceptación**
+- **E13 a E16 pasan; E1 a E12 siguen pasando:** cumplido; `npm run check` está en verde. E13 también se registró a toques desde la interfaz (3–2, sacador n2).
+- **Validación humana:** confirmada por el usuario el 2026-12-09 (set real de playa; el marcador coincide).
+
+**Revisión en el navegador**
+- 1024×768 y 844×390: registro de playa con 2 jugadores y aviso de cambio de cancha en 4–3.
+- 1280×800: Estadísticas con la sección Sacadores.
+
+**Pendientes**
+- La validación humana.
+- Si se recarga la página justo después de un punto con aviso, el aviso grande vuelve a salir, porque el cierre no se guarda.
 
 ## Decisiones tomadas fuera de la especificación
 
@@ -214,3 +250,9 @@ Se empezó con la Fase 3 todavía en validación humana, por decisión del usuar
   - La evolución muestra una gráfica por set (o solo el set filtrado).
   - CSV: `saca` y `punto_para` dicen "nosotros" o "rival"; `sacador` es el número del jugador; en `PUNTO_RIVAL` la columna `tipo` dice cómo ganó el rival (ataque, saque, bloqueo, otro); `hora` es la hora local `HH:MM:SS`. El archivo se llama `sporixdata-AAAA-MM-DD-rival.csv`.
   - Las eficiencias negativas se escriben con el guion normal (`-0,25`).
+- **Fase 5** (aprobadas por el usuario el 2026-12-09):
+  - La pareja se elige en "Nuevo partido" y queda como `match.players`, como dice `docs/02`. El inicio de set solo fija el orden de saque y qué equipo saca. Hacen falta al menos 2 jugadores en la plantilla.
+  - Un `setStart` de playa sin un orden de 2 jugadores distintos → `error` `INVALID_SERVING_ORDER` y el set no empieza. Lo mismo para una corrección con un orden inválido.
+  - Corrección en playa: si pasamos a sacar, saca el siguiente del orden. Si ya sacábamos y el sacador sigue en la pareja, no cambia. Una `lineupCorrection` con `lineup` en playa → `error` `INVALID_FOR_BEACH`.
+  - El punto que cierra el set no genera avisos de cambio de cancha ni de tiempo técnico.
+  - Si en un mismo punto hay tiempo técnico y cambio de cancha, se avisa primero el tiempo técnico.

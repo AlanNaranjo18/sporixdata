@@ -447,6 +447,38 @@ function Report({ match, state }: { match: Match; state: MatchState }) {
           </table>
         </Section>
 
+        {!indoor && (
+          <Section title="Sacadores">
+            {data.sb.byServer.length === 0 ? (
+              <p className="text-sm text-slate-500">{EMPTY}</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-xs">
+                    <th className="px-2 py-1 text-left">Sacador</th>
+                    <th className="px-2 py-1">
+                      Break
+                      <HelpTip formula="break" label="Break por sacador" />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.sb.byServer.map((r) => (
+                    <tr
+                      key={r.server ?? 'unknown'}
+                      className="border-b border-slate-100 text-center tabular-nums"
+                    >
+                      <th scope="row" className="px-2 py-1.5 text-left font-medium">
+                        {playerName(match, r.server)}
+                      </th>
+                      <td>{wonOf(r)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Section>
+        )}
         {indoor && (
           <Section title="Rotaciones">
             {data.sb.byRotation.length === 0 ? (

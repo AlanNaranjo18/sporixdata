@@ -17,13 +17,14 @@ import { EvaluationPad, SkillBar } from './SkillAndEvaluation';
 import {
   EventEditor,
   LiberoDialog,
+  BeachCorrectionDialog,
   LineupCorrectionDialog,
   ScoreCorrectionDialog,
   SetterDialog,
   SubstitutionDialog,
   TimeoutDialog,
 } from './dialogs';
-import { describeCommand, lastPointText } from './labels';
+import { describeCommand, lastPointText, playerName } from './labels';
 
 /** Selección del registro; vale solo para el número de eventos en que se hizo. */
 interface Selection {
@@ -86,6 +87,11 @@ function ScoreBar({ match, state }: { match: Match; state: MatchState }) {
         <span className="rounded-lg bg-slate-100 px-3 py-1">
           Sets {state.setsWon.us}–{state.setsWon.them}
         </span>
+        {match.modality === 'beach' && state.currentSet && state.servingSide === 'us' && (
+          <span className="rounded-lg bg-slate-100 px-3 py-1 font-semibold" data-testid="server">
+            Saca {playerName(match, state.server)}
+          </span>
+        )}
         {state.rotation !== null && state.currentSet && (
           <span className="rounded-lg bg-slate-100 px-3 py-1 font-semibold" data-testid="rotation">
             Rotación P{state.rotation}
@@ -99,6 +105,52 @@ function ScoreBar({ match, state }: { match: Match; state: MatchState }) {
         )}
       </div>
     </div>
+  );
+}
+
+const MORE_ITEMS = [
+  ['score', 'Corregir marcador'],
+  ['lineup', 'Corregir alineación o saque'],
+  ['setter', 'Cambiar armador'],
+  ['endSet', 'Cerrar set'],
+] as const;
+const BEACH_MORE_ITEMS = [
+  ['score', 'Corregir marcador'],
+  ['lineup', 'Corregir orden de saque'],
+  ['endSet', 'Cerrar set'],
+] as const;
+
+const BIG_NOTICES: Record<string, string> = {
+  TECHNICAL_TIMEOUT: 'Tiempo técnico',
+  SWITCH_SIDES: 'Cambio de cancha',
+};
+
+/** Playa (docs/03 §2): aviso grande de cambio de cancha o tiempo técnico; se cierra con un toque. */
+function BigNotice({ match, state }: { match: Match; state: MatchState }) {
+  const last = match.events[match.events.length - 1];
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  if (!last || dismissed === last.id) return null;
+  const texts = state.diagnostics
+    .filter((d) => d.eventId === last.id && BIG_NOTICES[d.code] !== undefined)
+    .map((d) => BIG_NOTICES[d.code]);
+  if (texts.length === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => setDismissed(last.id)}
+      className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-brand-navy/90 p-6 text-white"
+      aria-label={`${texts.join(' y ')}. Toca para cerrar`}
+    >
+      {texts.map((t) => (
+        <span key={t} className="text-5xl font-bold">
+          {t}
+        </span>
+      ))}
+      <span className="text-lg text-slate-300">
+        {state.currentSet ? `${state.currentSet.score.us}–${state.currentSet.score.them} · ` : ''}
+        Toca para cerrar
+      </span>
+    </button>
   );
 }
 
@@ -334,6 +386,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
   const liberoIds = setStart?.type === 'setStart' ? (setStart.liberoIds ?? []) : [];
 
   const compact = useMediaQuery(SHORT_LANDSCAPE);
+  const beach = match.modality === 'beach';
   const controlClass = compact
     ? 'min-h-12 w-full px-1 text-xs whitespace-nowrap'
     : 'min-h-14 w-full';
@@ -541,20 +594,24 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
         <Button variant="secondary" onClick={redo} disabled={!canRedo} className={controlClass}>
           ↷ Rehacer
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => setDialog({ type: 'sub' })}
-          className={controlClass}
-        >
-          ⇄ Cambio
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() => setDialog({ type: 'libero' })}
-          className={controlClass}
-        >
-          Líbero
-        </Button>
+        {!beach && (
+          <Button
+            variant="secondary"
+            onClick={() => setDialog({ type: 'sub' })}
+            className={controlClass}
+          >
+            ⇄ Cambio
+          </Button>
+        )}
+        {!beach && (
+          <Button
+            variant="secondary"
+            onClick={() => setDialog({ type: 'libero' })}
+            className={controlClass}
+          >
+            Líbero
+          </Button>
+        )}
         <Button
           variant="secondary"
           onClick={() => setDialog({ type: 'timeout' })}
@@ -576,14 +633,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
               className="absolute right-0 bottom-full z-20 mb-1 flex w-60 flex-col rounded-lg bg-white p-1 shadow-lg"
               role="menu"
             >
-              {(
-                [
-                  ['score', 'Corregir marcador'],
-                  ['lineup', 'Corregir alineación o saque'],
-                  ['setter', 'Cambiar armador'],
-                  ['endSet', 'Cerrar set'],
-                ] as const
-              ).map(([type, label]) => (
+              {(beach ? BEACH_MORE_ITEMS : MORE_ITEMS).map(([type, label]) => (
                 <button
                   key={type}
                   type="button"
@@ -671,6 +721,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
         </>
       )}
 
+      {beach && <BigNotice match={match} state={state} />}
       {dialog?.type === 'edit' && (
         <EventEditor
           match={match}
@@ -722,7 +773,15 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
           onSubmit={submitDialog}
         />
       )}
-      {dialog?.type === 'lineup' && (
+      {dialog?.type === 'lineup' && beach && (
+        <BeachCorrectionDialog
+          match={match}
+          state={state}
+          onClose={() => setDialog(null)}
+          onSubmit={submitDialog}
+        />
+      )}
+      {dialog?.type === 'lineup' && !beach && (
         <LineupCorrectionDialog
           match={match}
           state={state}

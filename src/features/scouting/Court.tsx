@@ -80,6 +80,33 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
         />
 
         {!picking &&
+          match.modality === 'beach' &&
+          state.servingOrder?.map((id, i) => {
+            const isServer = state.server === id;
+            const isSelected = selectedPlayerId === id;
+            const player = match.players.find((p) => p.id === id);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-label={`${playerName(match, id)}${isServer ? ', saca' : ''}`}
+                aria-pressed={isSelected}
+                onClick={() => onSelectPlayer(isSelected ? null : id)}
+                style={{ left: '25%', top: i === 0 ? '20%' : '80%' }}
+                className={`absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-slate-500 bg-white text-lg font-bold text-slate-900 shadow-md transition sm:h-16 sm:w-16 sm:text-xl short:h-12 short:w-12 short:text-base ${isSelected ? 'ring-4 ring-brand-blue ring-offset-2' : ''}`}
+              >
+                #{player?.number ?? '?'}
+                {isServer && (
+                  <span
+                    className="absolute -top-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-amber-400"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+
+        {!picking &&
           lineup?.map((id, index) => {
             const cell = POSITION_CELLS[index] ?? [1, 1];
             const [row, col] = cell;

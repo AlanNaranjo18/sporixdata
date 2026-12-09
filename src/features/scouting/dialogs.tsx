@@ -478,6 +478,54 @@ export function ScoreCorrectionDialog({ match, state, onClose, onSubmit }: BaseP
   );
 }
 
+/** Playa: corregir el orden de saque y qué equipo saca. */
+export function BeachCorrectionDialog({ match, state, onClose, onSubmit }: BaseProps) {
+  const order = state.servingOrder;
+  const [first, setFirst] = useState<string>(order?.[0] ?? match.players[0]?.id ?? '');
+  const [servingSide, setServingSide] = useState<Side>(state.servingSide ?? 'us');
+  const other = match.players.find((p) => p.id !== first)?.id;
+  return (
+    <Modal
+      title="Corregir orden de saque"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            disabled={other === undefined}
+            onClick={() =>
+              other !== undefined &&
+              onSubmit({ type: 'lineupCorrection', servingOrder: [first, other], servingSide })
+            }
+          >
+            Guardar
+          </Button>
+        </>
+      }
+    >
+      <Select
+        id="fix-order"
+        label="Saca primero en la pareja"
+        value={first}
+        options={match.players.map((p) => ({ value: p.id, label: playerName(match, p.id) }))}
+        onChange={setFirst}
+      />
+      <Select
+        id="fix-serving"
+        label="Saca"
+        value={servingSide}
+        options={[
+          { value: 'us', label: 'Nosotros' },
+          { value: 'them', label: 'Rival' },
+        ]}
+        onChange={setServingSide}
+      />
+    </Modal>
+  );
+}
+
 export function LineupCorrectionDialog({ match, state, onClose, onSubmit }: BaseProps) {
   const [slots, setSlots] = useState<Lineup>(state.lineup ?? ['', '', '', '', '', '']);
   const [servingSide, setServingSide] = useState<Side>(state.servingSide ?? 'us');

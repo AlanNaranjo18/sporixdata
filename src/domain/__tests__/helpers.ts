@@ -143,7 +143,11 @@ export const scoreCorrection = (us: number, them: number): MatchEvent => ({
   them,
 });
 
-export const lineupCorrection = (fields: { lineup?: Lineup; servingSide?: Side }): MatchEvent => ({
+export const lineupCorrection = (fields: {
+  lineup?: Lineup;
+  servingSide?: Side;
+  servingOrder?: [string, string];
+}): MatchEvent => ({
   id: nextId(),
   ts: TS,
   type: 'lineupCorrection',
@@ -158,3 +162,36 @@ export const setEnd = (): MatchEvent => ({
 });
 
 export const codes = (diagnostics: { code: string }[]): string[] => diagnostics.map((d) => d.code);
+
+/** Pareja del fixture de playa (docs/05): n2 y n5. */
+export const BEACH_PLAYERS: Player[] = INDOOR_PLAYERS.filter((p) => p.id === 'n2' || p.id === 'n5');
+export const BEACH_ORDER: [string, string] = ['n2', 'n5'];
+
+export function beachSetStart(
+  setNumber: number,
+  firstServe: Side,
+  servingOrder: [string, string] = BEACH_ORDER,
+): MatchEvent {
+  return { id: nextId(), ts: TS, type: 'setStart', setNumber, firstServe, servingOrder };
+}
+
+/** Partido de playa con el fixture de docs/05: `setStart` del set 1 seguido de `events`. */
+export function buildBeachMatch(
+  events: MatchEvent[],
+  options: { firstServe?: Side | null } = {},
+): Match {
+  const firstServe = options.firstServe === undefined ? 'us' : options.firstServe;
+  return {
+    id: 'b1',
+    schemaVersion: 1,
+    modality: 'beach',
+    date: '2026-12-09',
+    opponentName: 'Rival',
+    competition: 'Playa',
+    setPoints: 21,
+    players: BEACH_PLAYERS,
+    events: [...(firstServe === null ? [] : [beachSetStart(1, firstServe)]), ...events],
+    createdAt: TS,
+    updatedAt: TS,
+  };
+}

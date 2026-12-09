@@ -220,6 +220,86 @@ function SetStartForm({ match, setNumber }: { match: Match; setNumber: number })
   );
 }
 
+/** Playa (docs/03 §1): los 2 jugadores, orden de saque y quién saca. Propone el orden del set anterior. */
+function BeachSetStartForm({ match, setNumber }: { match: Match; setNumber: number }) {
+  const navigate = useNavigate();
+  const addEvent = useMatchStore((s) => s.addEvent);
+  const previous = [...match.events]
+    .reverse()
+    .find((e) => e.type === 'setStart' && e.servingOrder !== undefined);
+  const [firstServer, setFirstServer] = useState<string>(
+    previous?.type === 'setStart' ? (previous.servingOrder?.[0] ?? '') : '',
+  );
+  const [firstServe, setFirstServe] = useState<Side | null>(null);
+  const [a, b] = match.players;
+
+  if (a === undefined || b === undefined) {
+    return <Notice tone="info">El partido de playa necesita 2 jugadores.</Notice>;
+  }
+  const missing: string[] = [];
+  if (firstServer === '') missing.push('quién saca primero en la pareja');
+  if (firstServe === null) missing.push('qué equipo saca');
+
+  const start = () => {
+    if (firstServer === '' || firstServe === null) return;
+    const other = firstServer === a.id ? b.id : a.id;
+    addEvent({ type: 'setStart', setNumber, firstServe, servingOrder: [firstServer, other] });
+    navigate(ROUTES.scouting);
+  };
+
+  return (
+    <div className="flex max-w-xl flex-col gap-6">
+      <h2 className="text-xl font-semibold">Set {setNumber}</h2>
+      <p className="text-slate-600">
+        Pareja: {playerLabel(a)} y {playerLabel(b)}
+      </p>
+      <fieldset>
+        <legend className="mb-1 font-semibold">Orden de saque: saca primero</legend>
+        <div className="flex gap-2">
+          {[a, b].map((p) => (
+            <Button
+              key={p.id}
+              variant={firstServer === p.id ? 'primary' : 'secondary'}
+              aria-pressed={firstServer === p.id}
+              onClick={() => setFirstServer(p.id)}
+              className="flex-1"
+            >
+              {playerLabel(p)}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-1 font-semibold">Quién saca primero</legend>
+        <div className="flex gap-2">
+          {(
+            [
+              ['us', 'Nosotros'],
+              ['them', 'Rival'],
+            ] as const
+          ).map(([side, label]) => (
+            <Button
+              key={side}
+              variant={firstServe === side ? 'primary' : 'secondary'}
+              aria-pressed={firstServe === side}
+              onClick={() => setFirstServe(side)}
+              className="flex-1"
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={start} disabled={missing.length > 0}>
+          Iniciar set {setNumber}
+        </Button>
+        {missing.length > 0 && <p className="text-slate-600">Falta elegir {missing.join(', ')}.</p>}
+      </div>
+    </div>
+  );
+}
+
 export function SetStartPage() {
   const match = useMatchStore((s) => s.match);
   const state = useMatchStore((s) => s.state);
@@ -248,7 +328,12 @@ export function SetStartPage() {
     );
   } else {
     const setNumber = state.sets.length + 1;
-    content = <SetStartForm key={setNumber} match={match} setNumber={setNumber} />;
+    content =
+      match.modality === 'beach' ? (
+        <BeachSetStartForm key={setNumber} match={match} setNumber={setNumber} />
+      ) : (
+        <SetStartForm key={setNumber} match={match} setNumber={setNumber} />
+      );
   }
 
   return (

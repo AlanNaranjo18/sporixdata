@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { replay } from '../replay';
-import type { Lineup, Match } from '../types';
+import type { Lineup } from '../types';
 import {
   act,
   buildIndoorMatch,
@@ -309,12 +309,5 @@ describe('replay — tiempos y correcciones', () => {
     );
     expect(codes(s.diagnostics)).toEqual(['INVALID_LINEUP']);
     expect(s.servingSide).toBe('us');
-  });
-});
-
-describe('replay — modalidad', () => {
-  it('playa todavía no está soportada (Fase 5)', () => {
-    const beach: Match = { ...buildIndoorMatch([]), modality: 'beach' };
-    expect(() => replay(beach)).toThrow(/Fase 5/);
   });
 });

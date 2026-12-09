@@ -10,6 +10,8 @@ export interface SideoutBreak {
   break: WonOf;
   /** Piso: por rotación al inicio del rally, en orden ascendente. */
   byRotation: { rotation: number; sideout: WonOf; break: WonOf }[];
+  /** Playa: break por sacador, en el orden en que sacó cada uno por primera vez. */
+  byServer: ({ server: string | null } & WonOf)[];
 }
 
 const add = (w: WonOf, won: boolean) => {
@@ -23,12 +25,19 @@ export function sideoutBreak(rallies: readonly Rally[]): SideoutBreak {
     sideout: { won: 0, tot: 0 },
     break: { won: 0, tot: 0 },
     byRotation: [],
+    byServer: [],
   };
   const byRot = new Map<number, { sideout: WonOf; break: WonOf }>();
+  const byServer = new Map<string | null, WonOf>();
   for (const r of rallies) {
     const key = r.servingSide === 'them' ? 'sideout' : 'break';
     const won = r.winner === 'us';
     add(result[key], won);
+    if (r.servingSide === 'us' && r.rotation === null) {
+      const entry = byServer.get(r.server) ?? { won: 0, tot: 0 };
+      add(entry, won);
+      byServer.set(r.server, entry);
+    }
     if (r.rotation !== null) {
       const entry = byRot.get(r.rotation) ?? {
         sideout: { won: 0, tot: 0 },
@@ -41,6 +50,7 @@ export function sideoutBreak(rallies: readonly Rally[]): SideoutBreak {
   result.byRotation = [...byRot.entries()]
     .sort(([a], [b]) => a - b)
     .map(([rotation, v]) => ({ rotation, ...v }));
+  result.byServer = [...byServer.entries()].map(([server, v]) => ({ server, ...v }));
   return result;
 }
 

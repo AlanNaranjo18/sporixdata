@@ -8,7 +8,6 @@ export interface Suggestion {
 
 /**
  * Siguiente fundamento y jugador sugeridos (docs/03 §4). `null` si no hay set en juego.
- * Playa (compañero de quien recibió o defendió) se agrega en la Fase 5.
  */
 export function suggestNext(state: MatchState, match: Match): Suggestion | null {
   if (state.currentSet === null) return null;
@@ -24,7 +23,10 @@ export function suggestNext(state: MatchState, match: Match): Suggestion | null 
   }
 
   const { skill, evaluation } = last.event;
-  const setter = setterOnCourt(state, match);
+  const setter =
+    match.modality === 'beach'
+      ? partnerOf(state, last.event.playerId)
+      : setterOnCourt(state, match);
   switch (skill) {
     case 'S':
     case 'B':
@@ -52,4 +54,11 @@ function setterOnCourt(state: MatchState, match: Match): string | null {
   if (match.modality !== 'indoor') return null;
   const { setterId, lineup } = state;
   return setterId !== null && lineup?.includes(setterId) === true ? setterId : null;
+}
+
+/** Playa: el compañero de quien hizo la acción (o `null` si no es de la pareja). */
+function partnerOf(state: MatchState, playerId: string | null): string | null {
+  const order = state.servingOrder;
+  if (order === null || playerId === null || !order.includes(playerId)) return null;
+  return order[0] === playerId ? order[1] : order[0];
 }
