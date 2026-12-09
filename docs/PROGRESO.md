@@ -3,7 +3,7 @@
 | Fase | Estado | Fecha de cierre |
 | --- | --- | --- |
 | 0 — Base del proyecto | Cerrada | 2026-12-08 |
-| 1 — Motor del dominio (piso) | Pendiente | |
+| 1 — Motor del dominio (piso) | Cerrada | 2026-12-08 |
 | 2 — Plantilla, partido nuevo y guardado local | Pendiente | |
 | 3 — Pantalla de registro | Pendiente | |
 | 4 — Reportes y descargas | Pendiente | |
@@ -33,6 +33,23 @@
 - `npm run test:e2e` no se ejecutó: falta `npx playwright install chromium` (se usa en la Fase 6).
 - La cobertura de `src/domain` muestra "0/0" hasta que exista código de dominio (Fase 1).
 
+### 2026-12-08 — Fase 1: Motor del dominio para piso
+
+**Qué se hizo**
+- `types.ts` (tal cual `docs/02` §2, más el alias `ActionEvent`), `constants.ts` (fundamentos, evaluaciones permitidas, tipos por fundamento, etiquetas, `MAX_SUBS_PER_SET`, formatos de piso y playa) y `assertNever.ts`.
+- `rules/common.ts` (`opp`, `pointFor`, `pointTypeFor`, `setTarget`, `isSetOver`) y `rules/indoor.ts` (`rotate`, `rotationOf`, `previousRotation`, `replaceAt`, `isValidLineup`).
+- `replay.ts` para piso: puntos, rallies, sideout y rotación, sacador, líbero (entrada, salida, salida automática en P4), cambios, armador rastreado, correcciones de marcador y alineación, tiempos, sets, partido, fases K1/K2 y diagnósticos.
+- `codeParser.ts` (`parseCode(text, match)`) y `suggestions.ts` (`suggestNext(state, match)`), en piso.
+- Pruebas en `src/domain/__tests__/`: `helpers.ts` (`buildIndoorMatch` y fábricas), `fixtures.ts` (E10), escenarios E1–E12, diagnósticos, reglas, sugerencias, parser, 5 propiedades con fast-check y rendimiento. 125 pruebas del dominio; corren en entorno `node`.
+
+**Criterios de aceptación**
+- E1 a E12 pasan con los valores exactos: `scenarios.indoor.test.ts`, `scenarios.e10-e12.test.ts` y `codeParser.test.ts`. De E10 se comprueban aquí los datos que da `replay` (estado final, evolución, tabla de rallies, fases, origen de los puntos, sideout y break por rotación). Los indicadores de reporte de E10 (eficiencias, kill %, balance) y "errores de n4" de E4 se prueban en la Fase 4 con `domain/reports`.
+- Cobertura de `src/domain` ≥ 95 %: `npm run coverage` da 98,3 % de líneas y 96,45 % de ramas (umbral configurado en Vitest).
+- `replay` no usa `Date`, `Math.random` ni APIs del navegador: búsqueda en `src/domain` sin coincidencias, más la regla de ESLint de la Fase 0. La prueba de rendimiento da menos de 20 ms con 1.000 eventos (mediana de 5 ejecuciones).
+
+**Pendientes**
+- Playa en `replay`, `suggestions` y `codeParser`: Fase 5. Por ahora `replay` lanza un error con un partido de playa.
+
 ## Decisiones tomadas fuera de la especificación
 
 <!-- Toda decisión que no esté en docs/01–05 se anota aquí y, si es permanente, se pasa al documento correspondiente. -->
@@ -42,3 +59,14 @@
 - **Logo:** `public/logo.png` es el isotipo "S" (de `WhatsApp Image … (2).jpeg`) convertido a PNG 512×512. Las imágenes originales siguen en `public/`.
 - **Colores de marca** tomados del logo: azul marino `#011428`, azul `#1f7fe0`, turquesa `#10d9c4` (tokens `brand-*` en `src/index.css`).
 - La regla de importación del dominio también bloquea `@/components`, `@/lib` y `@/app` (docs/02: "domain no importa nada fuera de sí mismo").
+- **Fase 1, casos que la especificación no cubre** (aprobados por el usuario el 2026-12-08):
+  - `setStart` con un set en juego → `error` `SET_IN_PROGRESS`, se ignora. `setStart` o `lineupCorrection` con un lineup que no tiene 6 ids distintos → `error` `INVALID_LINEUP`. Sin `setterId`, la rotación es `null`.
+  - El número de set es el orden de los `setStart` aceptados; el campo `setNumber` del evento no se usa.
+  - Un rally toma saque, sacador y rotación cuando ocurre su primer evento (acción o punto), no al cerrarse el anterior. Así un cambio o una corrección entre rallies se refleja en el rally siguiente.
+  - `currentSet` es solo el set en juego (`null` entre sets). `rallies` incluye el rally abierto. Si un set se cierra con un rally abierto, ese rally queda con `winner null`.
+  - `phase` y `receptionEvalBefore` se llenan solo en acciones A; en las demás son `null`.
+  - Acción con evaluación o tipo no permitido → `error` (`INVALID_EVALUATION`, `INVALID_KIND`), se ignora. `scoreCorrection` con valores negativos o no enteros → `error` `INVALID_SCORE`.
+  - `WRONG_SERVER` no se emite para el jugador desconocido (`playerId null`).
+  - Cambio con un jugador que entra y ya está en cancha → `error` `PLAYER_ALREADY_ON_COURT`. `liberoIn` con un líbero ya en cancha → `LIBERO_ALREADY_ON_COURT`; si el reemplazado no está en cancha → `PLAYER_NOT_ON_COURT`. `liberoOut` sin ese líbero en cancha → `LIBERO_NOT_ON_COURT`. Si el líbero sale por un cambio o una corrección de alineación, se olvida el jugador recordado.
+  - `SETTER_NOT_ON_COURT` y `LIBERO_SERVING` se emiten una vez cuando aparece la situación y otra vez solo si desaparece y vuelve a aparecer. `setterChange` a un jugador fuera de cancha siempre avisa.
+  - `parseCode` recibe `(text, match)` sin el `state` de `docs/02`, porque no lo necesita. Con más de dos zonas da "Zona inválida".
