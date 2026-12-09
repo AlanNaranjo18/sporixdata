@@ -17,14 +17,27 @@ const center = (grid: Zone[][], zone: Zone, offsetX: number): [number, number] =
   return [offsetX + c * CELL + CELL / 2, r * CELL + CELL / 2];
 };
 
-/** Mancha de calor: rojo en el centro → naranja → amarillo → halo celeste transparente. */
-const HEAT_STOPS: [string, string, number][] = [
-  ['0%', '#dc2626', 0.95],
-  ['30%', '#f97316', 0.9],
-  ['58%', '#facc15', 0.75],
-  ['82%', '#93c5fd', 0.3],
-  ['100%', '#93c5fd', 0],
-];
+/**
+ * Mapa térmico: cada acción es un punto difuminado; donde se acumulan, la densidad sube y el filtro la
+ * tiñe de azul (poco) → amarillo → naranja → rojo (mucho). Las tablas recorren la densidad de 0 a 1.
+ */
+const THERMAL = {
+  r: '0.55 0.58 0.99 0.98 0.93 0.80',
+  g: '0.75 0.80 0.86 0.55 0.18 0.08',
+  b: '0.95 0.98 0.20 0.10 0.10 0.10',
+  a: '0 0.5 0.82 0.9 0.93 0.95',
+};
+/** Ángulo áureo: reparte los puntos de una zona en espiral, sin azar (la imagen es estable). */
+const GOLDEN = 2.399963;
+
+/** Puntos de calor de una zona: `count` posiciones alrededor del centro. */
+function heatPoints(cx: number, cy: number, count: number, seed: number): [number, number][] {
+  return Array.from({ length: count }, (_, k) => {
+    const angle = seed * 1.7 + k * GOLDEN;
+    const radius = Math.min(34, 13 * Math.sqrt(k + 0.4));
+    return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius * 0.85];
+  });
+}
 
 /**
  * Cancha horizontal en SVG (docs/03 §6): nosotros a la izquierda con las zonas de inicio, rival a la
@@ -32,6 +45,8 @@ const HEAT_STOPS: [string, string, number][] = [
  */
 export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
   const uid = useId().replace(/:/g, '');
+  // Opacidad de cada punto: la zona con más acciones llega casi al rojo pleno.
+  const pointAlpha = map.maxHeat === 0 ? 0 : Math.max(0.6, 1 - Math.pow(0.04, 1 / map.maxHeat));
   const maxArrow = Math.max(1, ...map.arrows.map((a) => a.count));
   const summary = Object.entries(map.heat)
     .filter(([, count]) => count > 0)
@@ -50,16 +65,22 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
           <stop offset="0%" stopColor="#9fd6f5" />
           <stop offset="100%" stopColor="#7cc3ec" />
         </linearGradient>
-        <radialGradient id={`${uid}-heat`}>
-          {HEAT_STOPS.map(([offset, c, o]) => (
-            <stop key={offset} offset={offset} stopColor={c} stopOpacity={o} />
-          ))}
-        </radialGradient>
-        <filter id={`${uid}-blur`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="9" />
-        </filter>
-        <filter id={`${uid}-shadow`} x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#0a1f3a" floodOpacity="0.3" />
+        <filter
+          id={`${uid}-thermal`}
+          x="-20%"
+          y="-20%"
+          width="140%"
+          height="140%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur in="SourceAlpha" stdDeviation="14" />
+          <feColorMatrix values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0" />
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues={THERMAL.r} />
+            <feFuncG type="table" tableValues={THERMAL.g} />
+            <feFuncB type="table" tableValues={THERMAL.b} />
+            <feFuncA type="table" tableValues={THERMAL.a} />
+          </feComponentTransfer>
         </filter>
         <clipPath id={`${uid}-rival`}>
           <rect x={HALF} y={0} width={HALF} height={HALF} />
@@ -106,28 +127,6 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
         )),
       )}
 
-      {/* Mapa de calor (recortado a la cancha rival) */}
-      <g clipPath={`url(#${uid}-rival)`}>
-        {THEIR_ZONES.map((row, r) =>
-          row.map((zone, c) => {
-            const count = map.heat[zone];
-            if (count === 0) return null;
-            const intensity = map.maxHeat === 0 ? 0 : count / map.maxHeat;
-            return (
-              <circle
-                key={`h${zone}`}
-                cx={HALF + c * CELL + CELL / 2}
-                cy={r * CELL + CELL / 2}
-                r={40 + 40 * intensity}
-                fill={`url(#${uid}-heat)`}
-                opacity={0.45 + 0.55 * intensity}
-                filter={`url(#${uid}-blur)`}
-              />
-            );
-          }),
-        )}
-      </g>
-
       {/* Líneas: rejilla de zonas, línea de 3 m, contorno */}
       {[1, 2].map((i) => (
         <g key={`grid${i}`} stroke={LINE} strokeWidth={2} strokeOpacity={0.75}>
@@ -163,7 +162,20 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
       ))}
       <rect x={0} y={0} width={HALF * 2} height={HALF} fill="none" stroke={LINE} strokeWidth={5} />
 
-      {/* Zonas rivales con su conteo (para leer el mapa sin colores y para las pruebas) */}
+      {/* Mapa térmico sobre la cancha rival */}
+      <g clipPath={`url(#${uid}-rival)`} filter={`url(#${uid}-thermal)`}>
+        {THEIR_ZONES.map((row, r) =>
+          row.map((zone, c) =>
+            heatPoints(HALF + c * CELL + CELL / 2, r * CELL + CELL / 2, map.heat[zone], zone).map(
+              ([x, y], k) => (
+                <circle key={`h${zone}-${k}`} cx={x} cy={y} r={30} fillOpacity={pointAlpha} />
+              ),
+            ),
+          ),
+        )}
+      </g>
+
+      {/* Zonas rivales (el conteo va en el título de cada zona y en el resumen) */}
       {THEIR_ZONES.map((row, r) =>
         row.map((zone, c) => {
           const count = map.heat[zone];
@@ -171,32 +183,20 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
           const y = r * CELL + CELL / 2;
           return (
             <g key={`t${zone}`} data-testid={`heat-${zone}`} data-count={count}>
-              <text x={x} y={y + 6} textAnchor="middle" fontSize={17} fill="#7a4f2a" opacity={0.85}>
+              <title>{`Zona ${zone}: ${count}`}</title>
+              <text
+                x={x}
+                y={y + 6}
+                textAnchor="middle"
+                fontSize={17}
+                fill="#5b3a1e"
+                stroke="#fff"
+                strokeOpacity={0.55}
+                strokeWidth={3}
+                paintOrder="stroke"
+              >
                 Z{zone}
               </text>
-              {count > 0 && (
-                <g filter={`url(#${uid}-shadow)`}>
-                  <rect
-                    x={x + 14}
-                    y={y + 16}
-                    width={30}
-                    height={22}
-                    rx={11}
-                    fill="#0a1f3a"
-                    fillOpacity={0.85}
-                  />
-                  <text
-                    x={x + 29}
-                    y={y + 32}
-                    textAnchor="middle"
-                    fontSize={14}
-                    fontWeight={700}
-                    fill="#fff"
-                  >
-                    {count}
-                  </text>
-                </g>
-              )}
             </g>
           );
         }),
@@ -224,7 +224,7 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
         const cx = (x1 + x2) / 2;
         const cy = Math.min(y1, y2) - 70;
         const gradId = `${uid}-g${a.from}-${a.to}`;
-        const width = 4 + (8 * a.count) / maxArrow;
+        const width = 3 + (6 * a.count) / maxArrow;
         return (
           <g key={`${a.from}-${a.to}`}>
             <linearGradient
@@ -242,7 +242,7 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
               d={`M${x1},${y1} Q${cx},${cy} ${tx},${ty}`}
               fill="none"
               stroke="#ffffff"
-              strokeOpacity={0.55}
+              strokeOpacity={0.35}
               strokeWidth={width + 4}
               strokeLinecap="round"
             />
