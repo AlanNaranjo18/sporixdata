@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "deploy": "npm run build && npx -y wrangler@4.172.1 pages deploy --branch main",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "capturas": "playwright test --config playwright.capturas.config.ts",

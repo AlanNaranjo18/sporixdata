@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/AlanNaranjo18/sporixdata/actions/workflows/ci.yml"><img src="https://github.com/AlanNaranjo18/sporixdata/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   &nbsp;
-  <a href="https://sporixdata.ssparfumss.workers.dev"><strong>▶ Ver la demo</strong></a>
+  <a href="https://sporixdata.pages.dev"><strong>▶ Ver la demo</strong></a>
 </p>
 
 ---
@@ -121,11 +121,11 @@ npm run build        # build de producción en dist/
 En local, Playwright puede usar el Edge o el Chrome instalados en lugar de descargar Chromium
 (PowerShell: `$env:PW_CHANNEL='msedge'; npm run test:e2e`).
 
-**Publicar** (archivos estáticos en Cloudflare, configuración en `wrangler.jsonc`):
+**Publicar** en Cloudflare Pages (solo archivos estáticos de `dist/`, configuración en `wrangler.jsonc`;
+la primera vez, `npx wrangler@4.172.1 login`):
 
 ```bash
-npm run build
-npx wrangler@4.172.1 deploy
+npm run deploy       # build + wrangler pages deploy → https://sporixdata.pages.dev
 ```
 
 ## Estructura de carpetas

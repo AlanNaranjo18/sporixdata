@@ -225,7 +225,8 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
   - Cancha del registro rediseñada: celeste grisáceo con franjas, líneas azul marino, líneas de 3 m que siguen punteadas por fuera, red con malla y postes, jugadores en círculos blancos con halo celeste al seleccionarlos.
   - Mapa de calor como el de la imagen de referencia: fondo celeste, cancha color arena, manchas de calor difuminadas de rojo a amarillo y trayectorias curvas con degradado (rojo en ataque, azul en saque).
 
-- **Publicación (2026-12-09):** subida directa con `wrangler deploy` a https://sporixdata.ssparfumss.workers.dev (Cloudflare Pages, ahora dentro de Workers; solo archivos estáticos de `dist/`). Wrangler intentó configurar el proyecto por su cuenta (plugin `@cloudflare/vite-plugin`, dependencias sin versión fija y el script `preview` cambiado); se deshizo y queda solo `wrangler.jsonc` mínimo, sin registros (`observability` apagado).
+- **Nueva dirección de la demo (2026-12-09, pedido del usuario):** https://sporixdata.pages.dev, proyecto `sporixdata` de Cloudflare Pages (versión clásica, creada con `--force` por decisión del usuario, para que la dirección no lleve el subdominio de la cuenta). `wrangler.jsonc` pasa al formato de Pages y se publica con `npm run deploy`. La demo vieja en workers.dev queda sin uso.
+- **Publicación (2026-12-09):** subida directa con `wrangler deploy` a la dirección antigua en workers.dev (Cloudflare Pages, ahora dentro de Workers; solo archivos estáticos de `dist/`). Wrangler intentó configurar el proyecto por su cuenta (plugin `@cloudflare/vite-plugin`, dependencias sin versión fija y el script `preview` cambiado); se deshizo y queda solo `wrangler.jsonc` mínimo, sin registros (`observability` apagado).
 
 **Criterios de aceptación**
 - **`npm run check` y `npm run test:e2e` en verde en la integración continua:**

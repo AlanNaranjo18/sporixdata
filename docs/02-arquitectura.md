@@ -162,4 +162,4 @@ export interface MatchState {
 ## 7. CI y publicación
 
 - GitHub Actions: `npm ci && npm run check && npm run build` en cada push.
-- Cloudflare Pages: comando `npm run build`, carpeta `dist`, sin variables de entorno.
+- Cloudflare Pages: comando `npm run build`, carpeta `dist`, sin variables de entorno. Proyecto `sporixdata` → https://sporixdata.pages.dev; publicar con `npm run deploy`.
