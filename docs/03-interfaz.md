@@ -4,6 +4,18 @@ Objetivo: **registrar una acción con 3 toques como máximo**, y casi siempre co
 Dispositivo de referencia: tablet en horizontal (1280 × 800, mínimo 1024 × 768). Debe poder usarse en celular (390 × 844) y en portátil con teclado.
 Logo de SporixData en la barra superior de todas las pantallas.
 
+**Referencias visuales** (aprobadas por el usuario el 2026-12-08), en `docs/referencias/`:
+
+| Imagen | Se toma de ella | No se toma |
+| --- | --- | --- |
+| `registro-en-vivo.png` | Cancha completa en horizontal, jugadores como fichas circulares con su número, botones de evaluación grandes de colores, panel de eventos a la derecha, barra superior con marcador, set y rotación, pestañas y botones inferiores con icono (Deshacer, Cambio, Tiempo) | El avatar de usuario (no hay cuentas) y que haya solo 5 evaluaciones (se usan las 6 de `docs/01`) |
+| `estadisticas.png` | Tarjetas de indicadores grandes (recepción, ataque, saque, errores), filtros de set y rotación arriba a la derecha y tabla de jugadores con porcentajes en etiquetas de color | El menú lateral de Equipos, Partidos y Ajustes, el avatar, las comparaciones "vs. Set anterior" y las alertas automáticas ("Alerta de rotación"): no están en la especificación |
+| `mapas-trayectorias.webp` | Cancha horizontal con mapa de calor por zona, flechas de trayectoria de la zona de inicio a la de fin y el panel de distribución del armador por zona | El texto de "apuntes tácticos" generado automáticamente y el filtro por partido (hay un solo partido) |
+
+Estilo general: fondo gris claro, tarjetas blancas con esquinas redondeadas y sombra suave, y los colores de la marca (`brand-navy`, `brand-blue` y `brand-teal`).
+
+**Navegación durante el partido:** pestañas en la barra superior, **Registro · Estadísticas · Mapas**, disponibles en cualquier momento del partido (no solo al final). No hay menú lateral, avatar ni secciones de Equipos o Partidos.
+
 ## 1. Pantallas
 
 | Ruta (hash) | Pantalla | Contenido |
@@ -13,31 +25,42 @@ Logo de SporixData en la barra superior de todas las pantallas.
 | `#/partido/nuevo` | Nuevo partido | Modalidad (piso o playa), rival, fecha, competencia, y en piso sets a 25 o 21 |
 | `#/partido/set` | Inicio de set | **Piso:** tocar P1–P6 y elegir jugador, armador (preselecciona el de rol S), líbero y quién saca. **Playa:** los 2 jugadores, orden de saque y quién saca. Propone lo del set anterior. |
 | `#/partido/registro` | Registro en vivo | Sección 2 |
-| `#/partido/reporte` | Reporte | Sección 6 |
+| `#/partido/reporte` | Estadísticas (reporte) | Sección 6, sin los mapas. Pestaña "Estadísticas" |
+| `#/partido/mapas` | Mapas | Sección 6, mapas de saque y ataque. Pestaña "Mapas" |
 
 ## 2. Pantalla de registro (horizontal)
 
+Basada en `docs/referencias/registro-en-vivo.png`.
+
 ```
-┌──────────────────────────────────────────────────────────────────────────┐
-│ [logo] NOSOTROS 18 ● 16 RIVAL   Sets 1–0   Set 2   Rot P3   T: 1|0  C: 2   │
-├──────────────────────────────┬───────────────────────────────────────────┤
-│   NUESTRA CANCHA (red arriba) │ FUNDAMENTO: [S][R][E][A][B][D][F]         │
-│     4    3    2               │ EVALUACIÓN: [# Punto][+ Positivo][! Cub.] │
-│     5    6    1               │             [- Negativo][/ Bloq.][= Error] │
-│  (botones con número grande,  │ Zonas (si están activas): rejilla 3×3     │
-│   sacador marcado, líbero de  │ Código rápido: [ 12A#48      ]            │
-│   otro color, botón "?")      │                                           │
-├──────────────────────────────┴───────────────────────────────────────────┤
-│ Rally: S 7 + · D 5 + · E 1 # · A 4 ...                     [Deshacer]      │
-│ [Error rival] [Punto rival ▾ ataque/saque/bloqueo/otro] [Cambio] [Líbero]  │
-│ [Tiempo] [Más ▾ corregir / cerrar set]                                     │
-└──────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ [logo] ● 18 – 16 ●  │ SET 2 │ Rotación P3 │ T 1|0 · C 2 │ [Registro] Estadísticas  Mapas │
+├──────────────────────────────────────────────────────────────┬─────────────────┤
+│        NOSOTROS            ║ red ║           RIVAL           │ EVENTOS         │
+│   P5      ·      P4        ║     ║   zonas de destino        │ (lo último      │
+│   P6      ·      P3        ║     ║   (se tocan para          │  arriba,        │
+│   P1      ·      P2        ║     ║    endZone)               │  con scroll)    │
+│  (fichas redondas con el número; sacador y líbero marcados)  │ #10 Saque +     │
+│                                                              │ Punto rival =   │
+├──────────────────────────────────────────────────────────────┤ …               │
+│ FUNDAMENTO: [S][R][E][A][B][D][F]   Código rápido: [12A#48]  │                 │
+│ EVALUACIÓN: [#] [+] [!] [-] [/] [=]   (botones grandes)      │                 │
+├──────────────────────────────────────────────────────────────┴─────────────────┤
+│ [Error rival] [Punto rival ▾]      [↶ Deshacer] [⇄ Cambio] [Líbero] [✋ Tiempo] [Más ▾] │
+└────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+- **Cancha completa en horizontal**: nuestra cancha a la izquierda, la del rival a la derecha y la red al centro. Nuestros jugadores se ubican por posición: la columna junto a la red tiene P4 (arriba), P3 y P2 (abajo); la del fondo, P5 (arriba), P6 y P1 (abajo). Se usa la vista desde nuestro fondo, mirando a la red.
+- Fichas circulares con el número grande (objetivo táctil ≥ 48 px). El sacador va resaltado, el líbero de otro color y el jugador seleccionado con un anillo. Hay un botón "?" para el jugador desconocido.
+- La cancha rival sirve para marcar la zona de destino (`endZone`) de saques y ataques, con una marca en forma de mira donde se tocó. La de nuestra cancha sirve para la zona de inicio (`startZone`). La numeración de las zonas está en `docs/01` §12.
+- **6 botones de evaluación** grandes y de colores (`#` verde fuerte, `+` verde claro, `!` gris o naranja suave, `-` naranja/rojo, `/` morado, `=` rojo oscuro), siempre con el símbolo visible.
+- **Panel de eventos a la derecha**: todo el historial del set con scroll, lo más reciente arriba. Cada fila muestra "#número Fundamento" y el símbolo de la evaluación con su color, o "Punto rival" / "Error rival". Una barra lateral de color distingue los puntos.
+- Barra superior: marcador con un punto de color del lado que saca, set, rotación, tiempos y cambios usados, y las pestañas.
 
 - Playa: la cancha muestra solo los 2 jugadores y no hay botones de Cambio ni Líbero. Al aparecer `SWITCH_SIDES` o `TECHNICAL_TIMEOUT` se muestra un aviso grande que se cierra con un toque.
 - Las etiquetas de evaluación cambian según el fundamento (tabla de `docs/01`, sección 3); las no permitidas se deshabilitan.
 - "Punto rival" con un toque registra `how: 'other'`; el menú ▾ permite elegir ataque, saque o bloqueo.
-- El historial muestra el rally actual y los 2 anteriores; tocar una acción abre el editor (cambiar cualquier campo o borrarla).
+- Tocar un evento del panel abre el editor (cambiar cualquier campo o borrarlo).
 - Siempre visible: el último punto otorgado y por qué ("Punto rival: bloqueo"), para evitar dobles puntos.
 - Al terminar un set: diálogo "Set 2 para NOSOTROS 25–21" con botones "Descargar reporte" e "Iniciar set 3".
 - Al terminar el partido: pantalla de cierre con "Ver reporte", "Imprimir / PDF" y "Descargar CSV".
@@ -48,7 +71,7 @@ Logo de SporixData en la barra superior de todas las pantallas.
 1. **Jugador**: tocarlo en la cancha (si la sugerencia ya lo preseleccionó, este paso se salta).
 2. **Fundamento**: viene preseleccionado; se cambia con un toque.
 3. **Evaluación**: al tocarla, la acción **se guarda de inmediato**.
-4. **Zonas** (solo si el interruptor "Pedir zonas" está activo): rejilla 3×3 para la zona de inicio y luego para la de fin, con "Omitir". También se pueden agregar después desde el editor.
+4. **Zonas** (solo si el interruptor "Pedir zonas" está activo): se toca la zona de inicio en nuestra cancha y luego la de fin en la cancha rival, con "Omitir". También se pueden agregar después desde el editor.
 
 Si se toca la evaluación sin jugador, se usa el preseleccionado; si no hay, el jugador desconocido.
 
@@ -73,15 +96,18 @@ Si se toca la evaluación sin jugador, se usa el preseleccionado; si no hay, el 
 - Vista previa en lenguaje natural: "#12 · Ataque · Punto · zona 4 → 8".
 - `Ctrl+Z` deshacer · `Ctrl+Shift+Z` rehacer · `F2` error del rival · `F3` punto rival · `Esc` limpiar selección.
 
-## 6. Reporte
+## 6. Reporte (pestañas "Estadísticas" y "Mapas")
 
-Pestañas, con filtro por set:
+Basado en `docs/referencias/estadisticas.png` y `docs/referencias/mapas-trayectorias.webp`. Disponible durante el partido y al final.
+Arriba de **Estadísticas** van tarjetas grandes con indicadores del equipo: recepción positiva %, eficiencia de ataque, eficiencia de saque y errores. Los filtros por set y por rotación van arriba a la derecha.
+
+Secciones de Estadísticas, con filtro por set:
 
 - **Resumen:** marcador por set, origen de los puntos de cada lado (tabla de `pointType`), sideout % y break %.
 - **Jugadores:** Saque (Tot, Err, Ace, Ef), Recepción (Tot, Err, Pos %, Perf %), Ataque (Tot, Err, Bloq, Pts, Kill %, Ef), Bloqueo (Pts), Defensa (Tot, Falladas), Puntos, Balance. Fila de totales. Ordenable.
 - **Rotaciones (piso) / Sacadores (playa):** sideout y break por rotación P1–P6, o break por sacador.
 - **Ataque:** K1 frente a K2, ataque según la calidad de la recepción y distribución del armador por zona.
-- **Mapas:** saque y ataque por zona de destino (SVG de la cancha).
+- **Mapas** (pestaña propia): cancha horizontal en SVG con un mapa de calor por zona de destino y flechas de la zona de inicio a la de fin, para saque y ataque. Se filtran por set, fundamento y jugador. Al lado va el panel de distribución del armador por zona, con barras.
 - **Evolución:** gráfica del marcador por rally.
 - Cada indicador tiene un "?" con su fórmula. Botones: "Imprimir / PDF" y "Descargar CSV".
 

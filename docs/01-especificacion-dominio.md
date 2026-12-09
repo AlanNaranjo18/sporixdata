@@ -177,6 +177,18 @@ Cancha vista desde nuestra línea de fondo, red arriba:
 
 `startZone` = desde dónde sale el balón; `endZone` = dónde cae (en la cancha rival para S y A). Ambas opcionales (`1..9`).
 
+**Cancha rival:** cada cancha numera sus zonas vista desde **su propio** fondo (convención de DataVolley). La zona 1 del rival es
+su fondo derecho, que desde nuestro lado se ve a la izquierda y lejos de la red. En la vista horizontal de `docs/03`
+(nuestra cancha a la izquierda), las zonas quedan así (arriba = nuestro lado izquierdo):
+
+```
+      NOSOTROS        red        RIVAL
+   5 | 7 | 4           ║        2 | 9 | 1
+   6 | 8 | 3           ║        3 | 8 | 6
+   1 | 9 | 2           ║        4 | 7 | 5
+ (fondo)   (red)       ║     (red)   (fondo)
+```
+
 ## 13. Código rápido (teclado)
 
 ```

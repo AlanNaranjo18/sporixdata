@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0 — Base del proyecto | Cerrada | 2026-12-08 |
 | 1 — Motor del dominio (piso) | Cerrada | 2026-12-08 |
-| 2 — Plantilla, partido nuevo y guardado local | Pendiente | |
+| 2 — Plantilla, partido nuevo y guardado local | Cerrada | 2026-12-08 |
 | 3 — Pantalla de registro | Pendiente | |
 | 4 — Reportes y descargas | Pendiente | |
 | 5 — Voleibol de playa | Pendiente | |
@@ -50,6 +50,36 @@
 **Pendientes**
 - Playa en `replay`, `suggestions` y `codeParser`: Fase 5. Por ahora `replay` lanza un error con un partido de playa.
 
+### 2026-12-08 — Fase 2: Plantilla, partido nuevo y guardado local
+
+**Qué se hizo**
+- `lib/`: `uuid.ts` y `localDate.ts` (fecha local `YYYY-MM-DD` y `nowIso`).
+- `storage/`: `safeStorage.ts` (lectura y escritura con `try/catch`; nunca lanza), `rosterStorage.ts` y `matchStorage.ts`. Ambos validan todo lo que leen (cada jugador y cada tipo de evento; partido con `schemaVersion` 1).
+- `store/`:
+  - `rosterStore`: alta, edición y baja, con número único de 0 a 99 y nombre obligatorio.
+  - `matchStore`: crea el partido con una copia de la plantilla; agrega, edita y borra eventos; deshace y rehace. El estado se recalcula con `replay` solo cuando cambian los eventos, y el partido se guarda tras cada cambio.
+- Pantallas:
+  - **Inicio:** resumen del partido guardado, "Continuar partido", "Nuevo partido" y "Plantilla".
+  - **Plantilla:** tabla con edición en línea, y confirmación al quitar un jugador.
+  - **Nuevo partido:** solo piso, con rival, fecha, competencia y sets a 25 o 21.
+  - **Inicio de set de piso:** cancha P4 P3 P2 / P5 P6 P1 con un selector por posición, armador, líbero y quién saca.
+  - **Registro:** por ahora muestra solo el marcador del set; la pantalla completa es de la Fase 3.
+- Componentes `Button`, `Notice`, `ConfirmDialog` y `Field`. Los avisos de datos no recuperados o no guardados están en el layout, así que se ven en todas las pantallas.
+- Pruebas: storage (20), stores (14) y flujo de componentes (8). En total hay 175 pruebas en verde.
+
+**Criterios de aceptación**
+- **Plantilla → partido → alineación del set 1 → registro:** la prueba `features/phase2.flow.test.tsx` y una revisión manual en el navegador a 1024 px recorren todo el camino por la interfaz.
+- **Recargas y JSON corrupto:**
+  - La misma prueba simula recargas (vuelve a leer `localStorage`) en el inicio de set y en el registro. En el navegador recargué con F5 en el inicio de set y en el registro, y todo seguía ahí.
+  - Con un JSON corrupto, la app no se rompe y muestra "No se pudo recuperar el partido anterior". El partido corrupto se descarta, así que en la siguiente recarga ya no hay aviso. Lo comprobé en la prueba y en el navegador.
+- **Confirmación al crear un partido con otro guardado:** sale el diálogo "Se borrará el partido actual. ¿Ya descargaste el reporte?" con "Cancelar" y "Borrar y crear". Lo comprobé en la prueba y en el navegador a 390 px.
+
+**Validación humana sugerida**
+- Cargar la plantilla real y armar un set en la tablet. Revisar si el selector por posición es cómodo, o si se prefiere tocar la posición y luego el jugador.
+
+**Pendientes**
+- A 390 px los selectores de la cancha quedan angostos; el ajuste para celular es de la Fase 6.
+
 ## Decisiones tomadas fuera de la especificación
 
 <!-- Toda decisión que no esté en docs/01–05 se anota aquí y, si es permanente, se pasa al documento correspondiente. -->
@@ -70,3 +100,18 @@
   - Cambio con un jugador que entra y ya está en cancha → `error` `PLAYER_ALREADY_ON_COURT`. `liberoIn` con un líbero ya en cancha → `LIBERO_ALREADY_ON_COURT`; si el reemplazado no está en cancha → `PLAYER_NOT_ON_COURT`. `liberoOut` sin ese líbero en cancha → `LIBERO_NOT_ON_COURT`. Si el líbero sale por un cambio o una corrección de alineación, se olvida el jugador recordado.
   - `SETTER_NOT_ON_COURT` y `LIBERO_SERVING` se emiten una vez cuando aparece la situación y otra vez solo si desaparece y vuelve a aparecer. `setterChange` a un jugador fuera de cancha siempre avisa.
   - `parseCode` recibe `(text, match)` sin el `state` de `docs/02`, porque no lo necesita. Con más de dos zonas da "Zona inválida".
+- **Fase 2** (aprobadas por el usuario el 2026-12-08):
+  - El nombre del rival es obligatorio. Un partido de piso exige al menos 6 jugadores en la plantilla. "Playa" aparece deshabilitada en Nuevo partido hasta la Fase 5.
+  - Deshacer quita el último evento y lo pone en la pila de rehacer. Agregar, editar o borrar un evento vacía esa pila. La pila no se guarda: se pierde al recargar.
+  - Un partido corrupto se descarta (se borra de `localStorage`). Una plantilla corrupta no se borra: se muestra "No se pudo recuperar la plantilla guardada" y se reemplaza al guardar la siguiente. Si falla una escritura, se avisa.
+  - Inicio de set: propone la alineación, el armador y los líberos del set anterior. En el set 1 preselecciona los líberos por rol L y el armador por rol S al llenar la cancha. Quién saca se elige en cada set: no se propone.
+  - "Continuar partido" lleva al registro si hay un set en juego, al inicio de set si falta iniciarlo y al reporte si el partido terminó.
+  - Nombres de los roles en la interfaz: Armador, Punta, Central, Opuesto, Líbero y Universal.
+- **Referencias visuales (2026-12-08):** el usuario compartió 3 imágenes, guardadas en `docs/referencias/`. Decisiones del usuario, ya pasadas a `docs/01`, `docs/03` y `docs/04`:
+  - Cancha completa en horizontal en el registro.
+  - 6 botones de evaluación (se mantiene `/`) con el estilo de la imagen.
+  - Pestañas Registro · Estadísticas · Mapas, sin avatar ni menú de Equipos o Partidos.
+  - Panel de eventos a la derecha.
+  - Las zonas de la cancha rival se numeran desde su propio fondo.
+  - Nueva ruta `#/partido/mapas`.
+  - No se incluyen las alertas automáticas, los apuntes tácticos ni las comparaciones entre sets de las imágenes.

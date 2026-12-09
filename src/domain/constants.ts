@@ -1,4 +1,4 @@
-import type { Evaluation, Kind, Modality, Skill } from './types';
+import type { Evaluation, Kind, Modality, Role, Skill } from './types';
 
 export const SKILLS: readonly Skill[] = ['S', 'R', 'E', 'A', 'B', 'D', 'F'];
 export const EVALUATIONS: readonly Evaluation[] = ['#', '+', '!', '-', '/', '='];
@@ -107,3 +107,17 @@ export const MATCH_FORMATS: Record<Modality, MatchFormat> = {
 
 export const BEACH_SET_POINTS = 21;
 export const MIN_POINT_DIFFERENCE = 2;
+
+export const ROLES: readonly Role[] = ['S', 'OH', 'MB', 'OPP', 'L', 'U'];
+
+export const ROLE_LABELS: Record<Role, string> = {
+  S: 'Armador',
+  OH: 'Punta',
+  MB: 'Central',
+  OPP: 'Opuesto',
+  L: 'Líbero',
+  U: 'Universal',
+};
+
+export const MIN_JERSEY_NUMBER = 0;
+export const MAX_JERSEY_NUMBER = 99;
