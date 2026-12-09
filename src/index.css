@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-navy: #011428;
+  --color-brand-blue: #1f7fe0;
+  --color-brand-teal: #10d9c4;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-teal);
+  outline-offset: 2px;
+}
