@@ -146,7 +146,7 @@ describe('Flujo de la Fase 2', () => {
     renderAt(ROUTES.home);
     expect(screen.getByText(/Tigres .* Set 1: 0–0/)).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Continuar partido' }));
-    expect(screen.getByText(/Set 1 · NOSOTROS 0 – 0 TIGRES/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Marcador')).toHaveTextContent(/NOSOTROS.*0–0.*TIGRES.*SET 1/);
   });
 
   it('el set 2 propone la alineación del set anterior', async () => {

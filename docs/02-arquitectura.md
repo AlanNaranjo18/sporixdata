@@ -157,7 +157,7 @@ export interface MatchState {
 | Propiedades | fast-check | Las 5 propiedades de la sección 3 |
 | Guardado | Vitest (jsdom) | Plantilla y partido: guardar, leer, archivo corrupto |
 | Componentes | Testing Library | Flujo jugador → fundamento → evaluación, deshacer, punto rival |
-| E2E | Playwright (1280×800 y 390×844) | Plantilla → partido de piso → un set → reporte; lo mismo en playa |
+| E2E | Playwright (1280×800 y 844×390, celular horizontal) | Plantilla → partido de piso → un set → reporte; lo mismo en playa |
 
 ## 7. CI y publicación
 

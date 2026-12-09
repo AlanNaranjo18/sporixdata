@@ -1,33 +1,788 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes';
-import { ButtonLink } from '@/components/Button';
+import { useMediaQuery, SHORT_LANDSCAPE } from '@/lib/useMediaQuery';
+import { Button, ButtonLink } from '@/components/Button';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Notice } from '@/components/Notice';
 import { PageTitle } from '@/components/PageTitle';
-import { useMatchStore } from '@/store/matchStore';
+import { parseCode, type ParsedCommand } from '@/domain/codeParser';
+import { suggestNext } from '@/domain/suggestions';
+import type { Evaluation, Kind, Match, MatchEvent, MatchState, Skill, Zone } from '@/domain/types';
+import { useWakeLock, vibrate } from '@/lib/wakeLock';
+import { useMatchStore, type NewEvent } from '@/store/matchStore';
+import { Court, type ZonePick } from './Court';
+import { EventsPanel } from './EventsPanel';
+import { EvaluationPad, SkillBar } from './SkillAndEvaluation';
+import {
+  EventEditor,
+  LiberoDialog,
+  LineupCorrectionDialog,
+  ScoreCorrectionDialog,
+  SetterDialog,
+  SubstitutionDialog,
+  TimeoutDialog,
+} from './dialogs';
+import { describeCommand, lastPointText } from './labels';
 
-/** Pantalla de registro en vivo: se construye en la Fase 3. */
+/** Selección del registro; vale solo para el número de eventos en que se hizo. */
+interface Selection {
+  eventCount: number;
+  playerId: string | null;
+  skill: Skill;
+  kind: Kind | undefined;
+}
+
+type Dialog =
+  | { type: 'edit'; event: MatchEvent }
+  | { type: 'sub' | 'libero' | 'timeout' | 'setter' | 'score' | 'lineup' | 'endSet' }
+  | null;
+
+/** Zonas pendientes de la acción recién registrada (docs/03 §3, paso 4). */
+interface ZoneStep {
+  eventId: string;
+  step: 'start' | 'end';
+}
+
+/** Ignora los atajos de teclado cuando se escribe en otro campo (no en el código rápido). */
+const isTypingElsewhere = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  target.id !== 'quick-code' &&
+  (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA');
+
+function ScoreBar({ match, state }: { match: Match; state: MatchState }) {
+  const set = state.currentSet ?? state.sets[state.sets.length - 1];
+  const score = set?.score ?? { us: 0, them: 0 };
+  const dot = (side: 'us' | 'them') =>
+    state.servingSide === side && state.currentSet ? (
+      <span
+        className="inline-block h-3 w-3 rounded-full bg-amber-400"
+        aria-label="saca"
+        role="img"
+      />
+    ) : (
+      <span className="inline-block h-3 w-3" aria-hidden="true" />
+    );
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-2 shadow-sm short:gap-x-2 short:gap-y-0.5 short:px-2 short:py-1"
+      aria-label="Marcador"
+    >
+      <div className="flex items-center gap-2 text-3xl font-bold tabular-nums short:text-2xl">
+        <span className="text-sm font-semibold text-slate-500">NOSOTROS</span>
+        {dot('us')}
+        <span data-testid="score-us">{score.us}</span>
+        <span>–</span>
+        <span data-testid="score-them">{score.them}</span>
+        {dot('them')}
+        <span className="text-sm font-semibold text-slate-500">
+          {match.opponentName.toUpperCase()}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1 text-sm short:text-xs">
+        <span className="rounded-lg bg-slate-100 px-3 py-1 font-semibold">
+          SET {set?.setNumber ?? 1}
+        </span>
+        <span className="rounded-lg bg-slate-100 px-3 py-1">
+          Sets {state.setsWon.us}–{state.setsWon.them}
+        </span>
+        {state.rotation !== null && state.currentSet && (
+          <span className="rounded-lg bg-slate-100 px-3 py-1 font-semibold" data-testid="rotation">
+            Rotación P{state.rotation}
+          </span>
+        )}
+        {state.currentSet && (
+          <span className="rounded-lg bg-slate-100 px-3 py-1">
+            T {state.currentSet.timeoutsUsed.us}|{state.currentSet.timeoutsUsed.them} · C{' '}
+            {state.currentSet.subsUsed}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DiagnosticsBar({ match, state }: { match: Match; state: MatchState }) {
+  const last = match.events[match.events.length - 1];
+  if (!last) return null;
+  const diags = state.diagnostics.filter((d) => d.eventId === last.id);
+  if (diags.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      {diags.map((d, i) =>
+        d.severity === 'error' ? (
+          <div
+            key={i}
+            role="alert"
+            className="rounded-lg border-2 border-red-500 bg-red-50 px-3 py-2 font-semibold text-red-800"
+          >
+            ⛔ No se aplicó el último evento: {d.message}
+          </div>
+        ) : (
+          <div
+            key={i}
+            role="status"
+            className="rounded-lg bg-amber-50 px-3 py-1 text-sm text-amber-900"
+          >
+            {d.severity === 'warning' ? '⚠' : 'ℹ'} {d.message}
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+function SetOverPanel({
+  match,
+  state,
+  onUndo,
+}: {
+  match: Match;
+  state: MatchState;
+  onUndo: () => void;
+}) {
+  const last = state.sets[state.sets.length - 1];
+  if (!last) return null;
+  const winner =
+    last.winner === 'us'
+      ? 'NOSOTROS'
+      : last.winner === 'them'
+        ? match.opponentName.toUpperCase()
+        : null;
+  const scoreText = `${last.score.us}–${last.score.them}`;
+  return (
+    <section className="flex flex-col items-start gap-4 rounded-xl bg-white p-6 shadow-sm">
+      {state.finished ? (
+        <>
+          <h2 className="text-2xl font-bold">
+            Partido terminado:{' '}
+            {state.winner === 'us' ? 'gana NOSOTROS' : `gana ${match.opponentName}`}{' '}
+            {state.setsWon.us}–{state.setsWon.them}
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink to={ROUTES.report}>Ver reporte</ButtonLink>
+            <Button variant="secondary" onClick={onUndo}>
+              Deshacer el último punto
+            </Button>
+          </div>
+          <p className="text-sm text-slate-600">
+            "Imprimir / PDF" y "Descargar CSV" llegan con los reportes (Fase 4).
+          </p>
+        </>
+      ) : (
+        <>
+          <h2 className="text-2xl font-bold">
+            {winner
+              ? `Set ${last.setNumber} para ${winner} ${scoreText}`
+              : `Set ${last.setNumber} cerrado ${scoreText}`}
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink to={ROUTES.setStart}>Iniciar set {state.sets.length + 1}</ButtonLink>
+            <ButtonLink to={ROUTES.report} variant="secondary">
+              Ver estadísticas
+            </ButtonLink>
+            <Button variant="secondary" onClick={onUndo}>
+              Deshacer el último punto
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Recorder({ match, state }: { match: Match; state: MatchState }) {
+  const addEvent = useMatchStore((s) => s.addEvent);
+  const updateEvent = useMatchStore((s) => s.updateEvent);
+  const removeEvent = useMatchStore((s) => s.removeEvent);
+  const undo = useMatchStore((s) => s.undo);
+  const redo = useMatchStore((s) => s.redo);
+  const canRedo = useMatchStore((s) => s.redoStack.length > 0);
+
+  const eventCount = match.events.length;
+  const suggestion = suggestNext(state, match);
+  const [stored, setStored] = useState<Selection | null>(null);
+  const selection: Selection =
+    stored !== null && stored.eventCount === eventCount
+      ? stored
+      : {
+          eventCount,
+          playerId: suggestion?.playerId ?? null,
+          skill: suggestion?.skill ?? 'S',
+          kind: undefined,
+        };
+  const select = (changes: Partial<Selection>) =>
+    setStored({ ...selection, ...changes, eventCount });
+
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [opponentMenu, setOpponentMenu] = useState(false);
+  const [moreMenu, setMoreMenu] = useState(false);
+  const [eventsOpen, setEventsOpen] = useState(false);
+  const [askZones, setAskZones] = useState(false);
+  const [zoneStep, setZoneStep] = useState<ZoneStep | null>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  const record = useCallback(
+    (event: NewEvent) => {
+      const saved = addEvent(event);
+      setFlashId(saved.id);
+      vibrate();
+      return saved;
+    },
+    [addEvent],
+  );
+
+  const recordAction = (evaluation: Evaluation) => {
+    const saved = record({
+      type: 'action',
+      playerId: selection.playerId,
+      skill: selection.skill,
+      evaluation,
+      ...(selection.kind && { kind: selection.kind }),
+    });
+    if (askZones && (selection.skill === 'S' || selection.skill === 'A')) {
+      setZoneStep({ eventId: saved.id, step: 'start' });
+    }
+  };
+
+  const zoneEvent = zoneStep ? match.events.find((e) => e.id === zoneStep.eventId) : undefined;
+  const activeZoneStep = zoneStep && zoneEvent?.type === 'action' ? zoneStep : null;
+  const pickZone = (zone: Zone) => {
+    if (!activeZoneStep || zoneEvent?.type !== 'action') return;
+    const { id: _id, ts: _ts, ...rest } = zoneEvent;
+    if (activeZoneStep.step === 'start') {
+      updateEvent(zoneEvent.id, { ...rest, startZone: zone });
+      setZoneStep({ ...activeZoneStep, step: 'end' });
+    } else {
+      updateEvent(zoneEvent.id, { ...rest, endZone: zone });
+      setZoneStep(null);
+    }
+  };
+  const zonePick: ZonePick = activeZoneStep
+    ? { court: activeZoneStep.step === 'start' ? 'ours' : 'theirs', onPick: pickZone }
+    : null;
+
+  const runCommand = useCallback(
+    (command: ParsedCommand) => {
+      switch (command.type) {
+        case 'undo':
+          undo();
+          return;
+        case 'opponentError':
+          record({ type: 'opponentError' });
+          return;
+        case 'opponentPoint':
+          record({ type: 'opponentPoint', how: command.how });
+          return;
+        case 'action': {
+          const { type: _t, ...action } = command;
+          record({ type: 'action', ...action });
+        }
+      }
+    },
+    [record, undo],
+  );
+
+  const parsed = code.trim() === '' ? null : parseCode(code, match);
+  const submitCode = (e: FormEvent) => {
+    e.preventDefault();
+    if (parsed?.ok) {
+      runCommand(parsed.command);
+      setCode('');
+    }
+  };
+
+  // Atajos de teclado (docs/03 §5).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (dialog !== null || isTypingElsewhere(e.target)) return;
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (e.key === 'F2') {
+        e.preventDefault();
+        record({ type: 'opponentError' });
+      } else if (e.key === 'F3') {
+        e.preventDefault();
+        record({ type: 'opponentPoint', how: 'other' });
+      } else if (e.key === 'Escape') {
+        setStored(null);
+        setZoneStep(null);
+        setOpponentMenu(false);
+        setMoreMenu(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dialog, record, redo, undo]);
+
+  // El código rápido tiene el foco por defecto, solo con teclado y mouse (en tablet abriría el teclado en pantalla).
+  useEffect(() => {
+    if (window.matchMedia?.('(pointer: fine)').matches) codeRef.current?.focus();
+  }, []);
+
+  const submitDialog = (event: NewEvent) => {
+    record(event);
+    setDialog(null);
+  };
+  const lastPoint = lastPointText(state, match);
+  const setStart = [...match.events].reverse().find((e) => e.type === 'setStart');
+  const liberoIds = setStart?.type === 'setStart' ? (setStart.liberoIds ?? []) : [];
+
+  const compact = useMediaQuery(SHORT_LANDSCAPE);
+  const controlClass = compact
+    ? 'min-h-12 w-full px-1 text-xs whitespace-nowrap'
+    : 'min-h-14 w-full';
+  const scoreEl = (
+    <>
+      <ScoreBar match={match} state={state} />
+    </>
+  );
+  const lastEl = (
+    <>
+      <p
+        className="rounded-lg bg-slate-800 px-3 py-1 text-sm text-white"
+        aria-live="polite"
+        data-testid="last-point"
+      >
+        {lastPoint ? `Último punto: ${lastPoint}` : 'Todavía no hay puntos en este set'}
+      </p>
+    </>
+  );
+  const courtEl = (
+    <>
+      <Court
+        match={match}
+        state={state}
+        selectedPlayerId={selection.playerId}
+        onSelectPlayer={(playerId) => select({ playerId })}
+        zonePick={zonePick}
+      />
+    </>
+  );
+  const zoneEl = (
+    <>
+      {activeZoneStep && (
+        <div className="flex items-center gap-3 rounded-lg bg-blue-50 px-3 py-2" role="status">
+          <span className="flex-1 font-semibold text-brand-blue">
+            {activeZoneStep.step === 'start'
+              ? 'Toca la zona de inicio en nuestra cancha'
+              : 'Toca la zona donde cayó en la cancha rival'}
+          </span>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              setZoneStep(
+                activeZoneStep.step === 'start' ? { ...activeZoneStep, step: 'end' } : null,
+              )
+            }
+          >
+            Omitir
+          </Button>
+        </div>
+      )}
+    </>
+  );
+  const diagEl = (
+    <>
+      <DiagnosticsBar match={match} state={state} />
+    </>
+  );
+  const skillEl = (
+    <>
+      <div className="flex flex-wrap items-start gap-4">
+        <SkillBar
+          skill={selection.skill}
+          kind={selection.kind}
+          onSkill={(skill) => select({ skill, kind: undefined })}
+          onKind={(kind) => select({ kind })}
+        />
+      </div>
+    </>
+  );
+  const evalrowEl = (
+    <>
+      <div className="flex flex-wrap items-stretch gap-2">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1 short:w-full!">
+          <EvaluationPad skill={selection.skill} onEvaluate={recordAction} />
+        </div>
+        <div
+          className="flex w-full flex-row gap-2 sm:w-44 sm:flex-col short:w-full! short:flex-row!"
+          role="toolbar"
+          aria-label="Acciones del partido"
+        >
+          <Button
+            onClick={() => record({ type: 'opponentError' })}
+            className="min-h-12 flex-1 sm:w-full sm:flex-none short:w-auto! short:flex-1!"
+          >
+            Error rival
+          </Button>
+          <div className="relative flex flex-1 sm:flex-none short:flex-1!">
+            <Button
+              variant="danger"
+              onClick={() => record({ type: 'opponentPoint', how: 'other' })}
+              className="min-h-12 flex-1 rounded-r-none"
+            >
+              Punto rival
+            </Button>
+            <Button
+              variant="danger"
+              aria-label="Elegir cómo ganó el punto el rival"
+              aria-expanded={opponentMenu}
+              onClick={() => setOpponentMenu(!opponentMenu)}
+              className="min-h-12 rounded-l-none border-l border-red-400 px-3"
+            >
+              ▾
+            </Button>
+            {opponentMenu && (
+              <div
+                className="absolute bottom-full left-0 z-20 mb-1 flex w-48 flex-col rounded-lg bg-white p-1 shadow-lg"
+                role="menu"
+              >
+                {(
+                  [
+                    ['attack', 'Punto rival: ataque'],
+                    ['serve', 'Punto rival: saque'],
+                    ['block', 'Punto rival: bloqueo'],
+                    ['other', 'Punto rival: otro'],
+                  ] as const
+                ).map(([how, label]) => (
+                  <button
+                    key={how}
+                    type="button"
+                    role="menuitem"
+                    className="min-h-11 rounded px-3 text-left hover:bg-slate-100"
+                    onClick={() => {
+                      record({ type: 'opponentPoint', how });
+                      setOpponentMenu(false);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+  const codeEl = (
+    <>
+      <div className="flex flex-col gap-1 rounded-xl bg-white p-3 shadow-sm">
+        <form onSubmit={submitCode} className="flex flex-col gap-1">
+          <label htmlFor="quick-code" className="text-sm font-semibold text-slate-700">
+            Código rápido
+          </label>
+          <input
+            id="quick-code"
+            ref={codeRef}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="12A#48"
+            aria-invalid={parsed !== null && !parsed.ok}
+            aria-describedby="quick-code-preview"
+            className="min-h-11 w-full rounded-lg border-2 border-slate-300 px-3 font-mono uppercase aria-invalid:border-red-500 aria-invalid:bg-red-50"
+          />
+          <span
+            id="quick-code-preview"
+            className={`min-h-5 text-sm ${parsed && !parsed.ok ? 'text-red-700' : 'text-slate-600'}`}
+          >
+            {parsed === null
+              ? ''
+              : parsed.ok
+                ? describeCommand(parsed.command, match)
+                : parsed.error}
+          </span>
+        </form>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={askZones}
+            onChange={(e) => setAskZones(e.target.checked)}
+          />
+          Pedir zonas (saque y ataque)
+        </label>
+      </div>
+    </>
+  );
+  const eventsEl = (
+    <>
+      <EventsPanel
+        match={match}
+        state={state}
+        flashId={flashId}
+        onOpen={(event) => setDialog({ type: 'edit', event })}
+      />
+    </>
+  );
+  const controlsEl = (
+    <>
+      <div
+        className={compact ? 'grid grid-cols-4 gap-1.5' : 'grid grid-cols-3 gap-2'}
+        role="toolbar"
+        aria-label="Controles del set"
+      >
+        <Button
+          variant="secondary"
+          onClick={undo}
+          disabled={eventCount === 0}
+          className={controlClass}
+        >
+          ↶ Deshacer
+        </Button>
+        <Button variant="secondary" onClick={redo} disabled={!canRedo} className={controlClass}>
+          ↷ Rehacer
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => setDialog({ type: 'sub' })}
+          className={controlClass}
+        >
+          ⇄ Cambio
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => setDialog({ type: 'libero' })}
+          className={controlClass}
+        >
+          Líbero
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => setDialog({ type: 'timeout' })}
+          className={controlClass}
+        >
+          ✋ Tiempo
+        </Button>
+        <div className="relative">
+          <Button
+            variant="secondary"
+            aria-expanded={moreMenu}
+            onClick={() => setMoreMenu(!moreMenu)}
+            className={controlClass}
+          >
+            Más ▾
+          </Button>
+          {moreMenu && (
+            <div
+              className="absolute right-0 bottom-full z-20 mb-1 flex w-60 flex-col rounded-lg bg-white p-1 shadow-lg"
+              role="menu"
+            >
+              {(
+                [
+                  ['score', 'Corregir marcador'],
+                  ['lineup', 'Corregir alineación o saque'],
+                  ['setter', 'Cambiar armador'],
+                  ['endSet', 'Cerrar set'],
+                ] as const
+              ).map(([type, label]) => (
+                <button
+                  key={type}
+                  type="button"
+                  role="menuitem"
+                  className="min-h-11 rounded px-3 text-left hover:bg-slate-100"
+                  onClick={() => {
+                    setDialog({ type });
+                    setMoreMenu(false);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {compact && (
+          <Button
+            variant="secondary"
+            aria-expanded={eventsOpen}
+            onClick={() => setEventsOpen(true)}
+            className={controlClass}
+          >
+            Eventos
+          </Button>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div
+      className={
+        compact
+          ? 'flex h-[calc(100dvh-3.75rem)] flex-col gap-1.5'
+          : 'grid gap-4 lg:grid-cols-[1fr_18rem]'
+      }
+    >
+      {compact ? (
+        <>
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2">
+            <div className="flex min-h-0 flex-col gap-1">
+              {scoreEl}
+              {lastEl}
+              {courtEl}
+              {zoneEl}
+              {diagEl}
+            </div>
+            <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto">
+              {skillEl}
+              {evalrowEl}
+              {controlsEl}
+            </div>
+          </div>
+          {eventsOpen && (
+            <div
+              className="fixed inset-y-0 right-0 z-30 flex w-80 max-w-full flex-col gap-2 bg-slate-100 p-2 shadow-2xl"
+              role="dialog"
+              aria-label="Eventos y código rápido"
+            >
+              <Button variant="secondary" onClick={() => setEventsOpen(false)} className="min-h-12">
+                Cerrar ✕
+              </Button>
+              {codeEl}
+              <div className="flex min-h-0 flex-1 flex-col">{eventsEl}</div>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="flex min-w-0 flex-col gap-3">
+            {scoreEl}
+            {lastEl}
+            {courtEl}
+            {zoneEl}
+            {diagEl}
+            {skillEl}
+            {evalrowEl}
+          </div>
+          <div className="flex min-h-0 flex-col gap-3 lg:h-[calc(100dvh-5rem)]">
+            {codeEl}
+            {eventsEl}
+            {controlsEl}
+          </div>
+        </>
+      )}
+
+      {dialog?.type === 'edit' && (
+        <EventEditor
+          match={match}
+          event={dialog.event}
+          onClose={() => setDialog(null)}
+          onSave={(event) => {
+            updateEvent(dialog.event.id, event);
+            setDialog(null);
+          }}
+          onDelete={() => {
+            removeEvent(dialog.event.id);
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.type === 'sub' && (
+        <SubstitutionDialog
+          match={match}
+          state={state}
+          onClose={() => setDialog(null)}
+          onSubmit={submitDialog}
+        />
+      )}
+      {dialog?.type === 'libero' && (
+        <LiberoDialog
+          match={match}
+          state={state}
+          liberoIds={liberoIds}
+          onClose={() => setDialog(null)}
+          onSubmit={submitDialog}
+        />
+      )}
+      {dialog?.type === 'timeout' && (
+        <TimeoutDialog state={state} onClose={() => setDialog(null)} onSubmit={submitDialog} />
+      )}
+      {dialog?.type === 'setter' && (
+        <SetterDialog
+          match={match}
+          state={state}
+          onClose={() => setDialog(null)}
+          onSubmit={submitDialog}
+        />
+      )}
+      {dialog?.type === 'score' && (
+        <ScoreCorrectionDialog
+          match={match}
+          state={state}
+          onClose={() => setDialog(null)}
+          onSubmit={submitDialog}
+        />
+      )}
+      {dialog?.type === 'lineup' && (
+        <LineupCorrectionDialog
+          match={match}
+          state={state}
+          onClose={() => setDialog(null)}
+          onSubmit={submitDialog}
+        />
+      )}
+      <ConfirmDialog
+        open={dialog?.type === 'endSet'}
+        title="Cerrar set"
+        message={`Se cerrará el set ${state.currentSet?.setNumber ?? ''} con el marcador ${state.currentSet?.score.us ?? 0}–${state.currentSet?.score.them ?? 0}. Gana quien va arriba; si hay empate, nadie.`}
+        confirmLabel="Cerrar set"
+        danger
+        onConfirm={() => submitDialog({ type: 'setEnd', reason: 'manual' })}
+        onCancel={() => setDialog(null)}
+      />
+    </div>
+  );
+}
+
 export function ScoutingPage() {
   const match = useMatchStore((s) => s.match);
-  const current = useMatchStore((s) => s.state?.currentSet ?? null);
+  const state = useMatchStore((s) => s.state);
+  const undo = useMatchStore((s) => s.undo);
+  const navigate = useNavigate();
+  const inSet = state?.currentSet != null;
+  useWakeLock(inSet);
+
+  let content;
+  if (match === null || state === null) {
+    content = (
+      <>
+        <Notice tone="info">No hay un partido en curso.</Notice>
+        <ButtonLink to={ROUTES.home}>Ir al inicio</ButtonLink>
+      </>
+    );
+  } else if (state.currentSet !== null) {
+    content = <Recorder match={match} state={state} />;
+  } else if (state.sets.length > 0) {
+    content = (
+      <div className="flex flex-col gap-3">
+        <ScoreBar match={match} state={state} />
+        <SetOverPanel match={match} state={state} onUndo={undo} />
+      </div>
+    );
+  } else {
+    content = (
+      <>
+        <Notice tone="info">No hay un set en juego.</Notice>
+        <Button onClick={() => navigate(ROUTES.setStart)}>Iniciar set</Button>
+      </>
+    );
+  }
 
   return (
     <>
-      <PageTitle>Registro en vivo</PageTitle>
-      {match === null ? (
-        <>
-          <Notice tone="info">No hay un partido en curso.</Notice>
-          <ButtonLink to={ROUTES.home}>Ir al inicio</ButtonLink>
-        </>
-      ) : current === null ? (
-        <>
-          <Notice tone="info">No hay un set en juego.</Notice>
-          <ButtonLink to={ROUTES.setStart}>Iniciar set</ButtonLink>
-        </>
-      ) : (
-        <p className="text-lg">
-          Set {current.setNumber} · NOSOTROS {current.score.us} – {current.score.them}{' '}
-          {match.opponentName.toUpperCase()}
-        </p>
-      )}
+      <div className="sr-only">
+        <PageTitle>Registro en vivo</PageTitle>
+      </div>
+      {content}
     </>
   );
 }

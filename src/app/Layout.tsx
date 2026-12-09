@@ -1,6 +1,8 @@
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
+import { MatchTabs } from '@/app/MatchTabs';
 import { Logo } from '@/components/Logo';
 import { Notice } from '@/components/Notice';
+import { RotateNotice } from '@/components/RotateNotice';
 import { ROUTES } from '@/app/routes';
 import { useMatchStore } from '@/store/matchStore';
 import { useRosterStore } from '@/store/rosterStore';
@@ -15,10 +17,15 @@ export function Layout() {
   const rosterLoadError = useRosterStore((s) => s.loadError);
   const dismissRosterError = useRosterStore((s) => s.dismissLoadError);
   const rosterSaveFailed = useRosterStore((s) => s.saveFailed);
+  const hasMatch = useMatchStore((s) => s.match !== null);
+  const { pathname } = useLocation();
+  const matchRoutes: string[] = [ROUTES.scouting, ROUTES.report, ROUTES.maps];
+  const inMatch = hasMatch && matchRoutes.includes(pathname);
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="flex items-center gap-3 bg-brand-navy px-4 py-2 text-white">
+      <RotateNotice />
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white short:py-0.5">
         <Link
           to={ROUTES.home}
           className="flex min-h-11 items-center gap-2 rounded"
@@ -26,8 +33,9 @@ export function Layout() {
         >
           <Logo />
         </Link>
+        {inMatch && <MatchTabs />}
       </header>
-      <main className="mx-auto max-w-6xl p-4">
+      <main className={inMatch ? 'p-3 short:p-1.5' : 'mx-auto max-w-6xl p-4'}>
         {matchLoadError && <Notice onDismiss={dismissMatchError}>{matchLoadError}</Notice>}
         {rosterLoadError && <Notice onDismiss={dismissRosterError}>{rosterLoadError}</Notice>}
         {(matchSaveFailed || rosterSaveFailed) && <Notice>{SAVE_FAILED}</Notice>}

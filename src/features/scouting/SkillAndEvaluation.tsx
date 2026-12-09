@@ -1,0 +1,108 @@
+import {
+  ALLOWED_EVALS,
+  EVALUATIONS,
+  EVALUATION_LABELS,
+  KINDS_BY_SKILL,
+  KIND_LABELS,
+  SKILLS,
+  SKILL_LABELS,
+} from '@/domain/constants';
+import type { Evaluation, Kind, Skill } from '@/domain/types';
+
+const EVAL_COLORS: Record<Evaluation, string> = {
+  '#': 'bg-green-800 text-white',
+  '+': 'bg-green-500 text-white',
+  '!': 'bg-slate-400 text-white',
+  '-': 'bg-orange-500 text-white',
+  '/': 'bg-purple-600 text-white',
+  '=': 'bg-red-800 text-white',
+};
+
+interface SkillBarProps {
+  skill: Skill;
+  kind: Kind | undefined;
+  onSkill: (skill: Skill) => void;
+  onKind: (kind: Kind | undefined) => void;
+}
+
+export function SkillBar({ skill, kind, onSkill, onKind }: SkillBarProps) {
+  const kinds = KINDS_BY_SKILL[skill];
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Fundamento">
+        {SKILLS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-label={SKILL_LABELS[s]}
+            aria-pressed={s === skill}
+            onClick={() => onSkill(s)}
+            className={`flex h-14 min-w-14 flex-col short:h-12 short:min-w-12 short:px-1 items-center justify-center rounded-lg border-2 px-2 font-bold ${
+              s === skill
+                ? 'border-brand-blue bg-brand-blue text-white'
+                : 'border-slate-300 bg-white text-slate-800'
+            }`}
+          >
+            <span className="text-lg leading-none">{s}</span>
+            <span className="text-[10px] font-medium leading-tight">{SKILL_LABELS[s]}</span>
+          </button>
+        ))}
+      </div>
+      {kinds.length > 0 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo (opcional)">
+          {kinds.map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={k === kind}
+              onClick={() => onKind(k === kind ? undefined : k)}
+              aria-label={`${k} · ${KIND_LABELS[skill][k]}`}
+              className={`min-h-11 rounded-full border px-3 text-sm short:min-w-12 ${
+                k === kind
+                  ? 'border-brand-blue bg-blue-50 font-semibold text-brand-blue'
+                  : 'border-slate-300 bg-white text-slate-700'
+              }`}
+            >
+              {k}
+              <span className="short:hidden"> · {KIND_LABELS[skill][k]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface EvaluationPadProps {
+  skill: Skill;
+  onEvaluate: (evaluation: Evaluation) => void;
+}
+
+/** 6 botones grandes; las etiquetas cambian según el fundamento (docs/01 §3). */
+export function EvaluationPad({ skill, onEvaluate }: EvaluationPadProps) {
+  return (
+    <div
+      className="grid grid-cols-6 gap-2 rounded-2xl bg-white p-2 shadow-sm short:gap-1 short:p-1"
+      role="group"
+      aria-label="Evaluación"
+    >
+      {EVALUATIONS.map((e) => {
+        const allowed = ALLOWED_EVALS[skill].includes(e);
+        const label = EVALUATION_LABELS[skill][e] ?? '—';
+        return (
+          <button
+            key={e}
+            type="button"
+            disabled={!allowed}
+            aria-label={`${e} ${label}`}
+            onClick={() => onEvaluate(e)}
+            className={`flex h-16 min-w-0 flex-col short:h-12 items-center justify-center rounded-xl font-bold shadow disabled:opacity-25 ${EVAL_COLORS[e]}`}
+          >
+            <span className="text-2xl leading-none">{e}</span>
+            <span className="text-[11px] font-medium">{allowed ? label : '—'}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

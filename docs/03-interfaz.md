@@ -1,7 +1,11 @@
 # 03 — Interfaz y flujos
 
 Objetivo: **registrar una acción con 3 toques como máximo**, y casi siempre con 1 o 2 gracias a las sugerencias.
-Dispositivo de referencia: tablet en horizontal (1280 × 800, mínimo 1024 × 768). Debe poder usarse en celular (390 × 844) y en portátil con teclado.
+Dispositivo de referencia: tablet en horizontal (1280 × 800, mínimo 1024 × 768). Debe poder usarse en portátil con teclado y en
+celular **solo en horizontal** (referencia 844 × 390; decisión del usuario del 2026-12-09).
+
+- **Celular en vertical:** la app no se usa así. Si el ancho es menor de 768 px y la pantalla está en vertical, se muestra un aviso a pantalla completa: "Gira el teléfono. SporixData se usa en horizontal". Sin PWA no se puede bloquear la orientación.
+- **Celular en horizontal (poca altura, ≤ 520 px):** el registro usa un diseño compacto. La cancha va a la izquierda; a la derecha, los fundamentos, la evaluación, los botones del rival y los controles, todo con objetivos de 48 px. El panel de eventos y el código rápido se abren con el botón "Eventos".
 Logo de SporixData en la barra superior de todas las pantallas.
 
 **Referencias visuales** (aprobadas por el usuario el 2026-12-08), en `docs/referencias/`:

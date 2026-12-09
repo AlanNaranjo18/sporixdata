@@ -6,4 +6,5 @@ export const ROUTES = {
   setStart: '/partido/set',
   scouting: '/partido/registro',
   report: '/partido/reporte',
+  maps: '/partido/mapas',
 } as const;

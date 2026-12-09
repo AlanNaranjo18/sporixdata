@@ -96,7 +96,7 @@ Reglas:
 - [ ] `npm run check` pasa sin errores ni advertencias nuevas
 - [ ] Pruebas para la lógica añadida (dominio: escenarios de `docs/05` relacionados)
 - [ ] Sin `console.log` olvidados ni código comentado
-- [ ] La UI se probó manualmente a 1024 px y a 390 px de ancho
+- [ ] La UI se probó manualmente a 1024 × 768 y en celular horizontal (844 × 390)
 - [ ] `docs/PROGRESO.md` actualizado si se cerró una fase
 
 ## Forma de trabajar

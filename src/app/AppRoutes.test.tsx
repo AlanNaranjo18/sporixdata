@@ -10,7 +10,8 @@ const cases: [string, string][] = [
   [ROUTES.newMatch, 'Nuevo partido'],
   [ROUTES.setStart, 'Inicio de set'],
   [ROUTES.scouting, 'Registro en vivo'],
-  [ROUTES.report, 'Reporte'],
+  [ROUTES.report, 'Estadísticas'],
+  [ROUTES.maps, 'Mapas'],
 ];
 
 describe('rutas', () => {

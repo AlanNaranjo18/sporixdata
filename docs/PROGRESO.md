@@ -5,7 +5,7 @@
 | 0 — Base del proyecto | Cerrada | 2026-12-08 |
 | 1 — Motor del dominio (piso) | Cerrada | 2026-12-08 |
 | 2 — Plantilla, partido nuevo y guardado local | Cerrada | 2026-12-08 |
-| 3 — Pantalla de registro | Pendiente | |
+| 3 — Pantalla de registro | En validación humana | |
 | 4 — Reportes y descargas | Pendiente | |
 | 5 — Voleibol de playa | Pendiente | |
 | 6 — Pulido y lanzamiento | Pendiente | |
@@ -80,6 +80,46 @@
 **Pendientes**
 - A 390 px los selectores de la cancha quedan angostos; el ajuste para celular es de la Fase 6.
 
+### 2026-12-09 — Fase 3: Pantalla de registro (falta la validación humana)
+
+**Qué se hizo**
+- Pestañas Registro · Estadísticas · Mapas en la barra superior (solo con un partido abierto). Estadísticas y Mapas son marcadores de posición hasta la Fase 4.
+- **Registro** (`features/scouting/`):
+  - Marcador, sets, rotación, tiempos y cambios. Debajo, la franja "Último punto".
+  - Cancha completa en horizontal con los 6 jugadores en su posición. Se marcan el sacador y el líbero, y está el botón "Jugador desconocido".
+  - Botones de fundamento con su tipo opcional, y 6 botones de evaluación cuyas etiquetas cambian según el fundamento. Las evaluaciones no permitidas se deshabilitan.
+  - Sugerencia automática del siguiente jugador y fundamento (`suggestNext`). Si se activa "Pedir zonas", después de un saque o un ataque se pide la zona de inicio y la de fin, cada una con "Omitir".
+  - Código rápido con vista previa en vivo; Enter lo registra y un error se muestra en rojo. Atajos: F2 (error rival), F3 (punto rival), Ctrl+Z, Ctrl+Shift+Z y Esc.
+  - Panel de eventos del set actual, el más nuevo arriba. Tocar un evento abre el editor para editarlo o borrarlo.
+  - Barra de acciones:
+    - "Error rival" y "Punto rival", con un menú para elegir ataque, saque, bloqueo u otro.
+    - Deshacer y Rehacer.
+    - Diálogos de Cambio, Líbero y Tiempo.
+    - Menú "Más": corregir marcador, corregir alineación o saque, cambiar armador, cerrar set (pide confirmación).
+  - Al cerrarse un set, un panel muestra el resultado con "Iniciar set N+1", "Ver estadísticas" y "Deshacer el último punto". Al terminar el partido muestra "Ver reporte".
+  - Los avisos de diagnóstico son discretos; los errores se destacan. Wake Lock mientras hay un set en juego.
+- **Celular solo en horizontal** (decisión del usuario del 2026-12-09, pasada a `docs/03`, `docs/02`, `docs/04` y `CLAUDE.md`):
+  - En vertical se muestra a pantalla completa "Gira el teléfono".
+  - En horizontal con poca altura (≤ 520 px) el registro usa un diseño compacto: la cancha y el marcador a la izquierda; los botones a la derecha, todos de 48 px. El código rápido y los eventos se abren con el botón "Eventos".
+- Pruebas: `features/scouting/scouting.test.tsx` (15). En total hay 191 pruebas en verde. Cobertura del dominio: 98,3 % de líneas y 96,45 % de ramas.
+
+**Criterios de aceptación**
+- **E2, E4 y E10 desde la interfaz:** las pruebas tocan los botones y verifican el marcador, la rotación, la alineación y el tipo de cada punto.
+  - E2: 1–0, rotación P6.
+  - E4: 0–1, bloqueo del rival.
+  - E10: 4–4, rotación P5, alineación [n3, n4, n5, n6, n1, n2], sin diagnósticos.
+- **3 toques o menos:** en E10 ninguna acción pasó de 3 toques, y gracias a la sugerencia 8 o más se hicieron con 1 solo toque.
+- **Deshacer 10 y rehacer 10:** se vuelve exactamente al mismo estado. Lo verifica una prueba.
+- **Validación humana: pendiente.** El usuario debe registrar un set real desde un video y comprobar que el marcador final coincide con el oficial.
+
+**Revisión en el navegador**
+- 1280×800 y 1024×768: todo cabe en pantalla sin desplazarse. Registré a toques un rally completo (saque, defensa, armado y ataque punto).
+- 844×390 (celular horizontal): diseño compacto sin desplazamiento, y el panel "Eventos" funciona.
+- 390×844 (vertical): aparece el aviso de girar.
+
+**Pendientes**
+- La validación humana de arriba, y ajustar según los comentarios del usuario antes de cerrar la fase.
+
 ## Decisiones tomadas fuera de la especificación
 
 <!-- Toda decisión que no esté en docs/01–05 se anota aquí y, si es permanente, se pasa al documento correspondiente. -->
@@ -115,3 +155,11 @@
   - Las zonas de la cancha rival se numeran desde su propio fondo.
   - Nueva ruta `#/partido/mapas`.
   - No se incluyen las alertas automáticas, los apuntes tácticos ni las comparaciones entre sets de las imágenes.
+- **Fase 3** (aprobadas por el usuario el 2026-12-09):
+  - Las zonas se piden solo para saque y ataque, y solo con "Pedir zonas" activado. El interruptor no se guarda.
+  - El código rápido recibe el foco automático solo con puntero fino (teclado o ratón), para que en la tablet no se abra el teclado.
+  - El fin de set es un panel en la página, no un diálogo modal.
+  - El panel de eventos muestra solo el set actual.
+  - Solo se editan acciones y puntos del rival; los demás eventos solo se pueden borrar.
+  - PDF y CSV quedan para la Fase 4, como dice el plan.
+  - Celular: el aviso de girar no bloquea la orientación, porque sin PWA no se puede.
