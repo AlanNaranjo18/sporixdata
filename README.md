@@ -164,7 +164,7 @@ Código disponible solo para consulta. Todos los derechos reservados. Ver [LICEN
 
 ## Autor
 
-**Milton Bolaños** — [GitHub](https://github.com/AlanNaranjo18)
+**Alan Naranjo** — [GitHub](https://github.com/AlanNaranjo18)
 
 ---
 
