@@ -88,7 +88,7 @@ Aceptación:
 ## Fase 6 — Pulido y lanzamiento (1 semana)
 
 Tareas:
-1. Diseño de celular en vertical, accesibilidad (foco, contraste, etiquetas ARIA en los botones de la cancha).
+1. Celular **solo en horizontal**, sin diseño vertical (decisión del usuario del 2026-12-09: en vertical se pide girar el teléfono; el diseño compacto horizontal se hizo en la Fase 3). Accesibilidad (foco, contraste, etiquetas ARIA en los botones de la cancha).
 2. E2E de un partido completo de piso (3 sets) y uno de playa (2 sets) en 1280×800 y 844×390 (celular horizontal).
 3. `docs/GUIA-USUARIO.md` corta, con los códigos y los atajos.
 4. Publicación en Cloudflare Pages y etiqueta `v1.0.0`.

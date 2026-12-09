@@ -1,9 +1,40 @@
 @import 'tailwindcss';
 
+/* Colores del logo de Sporix: azul marino de fondo, azul, celeste y turquesa. */
 @theme {
   --color-brand-navy: #011428;
-  --color-brand-blue: #1f7fe0;
+  --color-brand-ink: #0a1f3a;
+  --color-brand-blue: #0b74de;
+  --color-brand-sky: #0aa6dc;
   --color-brand-teal: #10d9c4;
+  --color-brand-mist: #eef4fb;
+}
+
+body {
+  background: var(--color-brand-mist);
+}
+
+/* Degradado de la marca (azul → turquesa), como el trazo del logo. */
+@utility brand-gradient {
+  background-image: linear-gradient(
+    120deg,
+    var(--color-brand-blue),
+    var(--color-brand-sky) 55%,
+    var(--color-brand-teal)
+  );
+}
+@utility brand-text {
+  background-image: linear-gradient(100deg, var(--color-brand-sky), var(--color-brand-teal));
+  background-clip: text;
+  color: transparent;
+}
+/* Tarjeta clara con sombra azulada. */
+@utility card {
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(10 31 58 / 0.06),
+    0 4px 16px -6px rgb(11 116 222 / 0.18);
 }
 
 :focus-visible {

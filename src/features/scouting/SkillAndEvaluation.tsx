@@ -10,11 +10,11 @@ import {
 import type { Evaluation, Kind, Skill } from '@/domain/types';
 
 const EVAL_COLORS: Record<Evaluation, string> = {
-  '#': 'bg-green-800 text-white',
-  '+': 'bg-green-500 text-white',
-  '!': 'bg-slate-400 text-white',
-  '-': 'bg-orange-500 text-white',
-  '/': 'bg-purple-600 text-white',
+  '#': 'bg-green-900 text-white',
+  '+': 'bg-green-700 text-white',
+  '!': 'bg-slate-600 text-white',
+  '-': 'bg-orange-700 text-white',
+  '/': 'bg-purple-700 text-white',
   '=': 'bg-red-800 text-white',
 };
 
@@ -37,10 +37,10 @@ export function SkillBar({ skill, kind, onSkill, onKind }: SkillBarProps) {
             aria-label={SKILL_LABELS[s]}
             aria-pressed={s === skill}
             onClick={() => onSkill(s)}
-            className={`flex h-14 min-w-14 flex-col short:h-12 short:min-w-12 short:px-1 items-center justify-center rounded-lg border-2 px-2 font-bold ${
+            className={`flex h-14 min-w-14 flex-col short:h-12 short:min-w-12 short:px-1 items-center justify-center rounded-xl border-2 px-2 font-bold transition ${
               s === skill
-                ? 'border-brand-blue bg-brand-blue text-white'
-                : 'border-slate-300 bg-white text-slate-800'
+                ? 'border-transparent brand-gradient text-white shadow-md shadow-brand-blue/30'
+                : 'border-slate-200 bg-white text-brand-ink hover:border-brand-sky'
             }`}
           >
             <span className="text-lg leading-none">{s}</span>
@@ -59,8 +59,8 @@ export function SkillBar({ skill, kind, onSkill, onKind }: SkillBarProps) {
               aria-label={`${k} · ${KIND_LABELS[skill][k]}`}
               className={`min-h-11 rounded-full border px-3 text-sm short:min-w-12 ${
                 k === kind
-                  ? 'border-brand-blue bg-blue-50 font-semibold text-brand-blue'
-                  : 'border-slate-300 bg-white text-slate-700'
+                  ? 'border-brand-sky bg-brand-sky/10 font-semibold text-brand-blue'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-brand-sky'
               }`}
             >
               {k}
@@ -82,7 +82,7 @@ interface EvaluationPadProps {
 export function EvaluationPad({ skill, onEvaluate }: EvaluationPadProps) {
   return (
     <div
-      className="grid grid-cols-6 gap-2 rounded-2xl bg-white p-2 shadow-sm short:gap-1 short:p-1"
+      className="grid grid-cols-6 gap-2 card p-2 short:gap-1 short:p-1"
       role="group"
       aria-label="Evaluación"
     >
@@ -96,7 +96,7 @@ export function EvaluationPad({ skill, onEvaluate }: EvaluationPadProps) {
             disabled={!allowed}
             aria-label={`${e} ${label}`}
             onClick={() => onEvaluate(e)}
-            className={`flex h-16 min-w-0 flex-col short:h-12 items-center justify-center rounded-xl font-bold shadow disabled:opacity-25 ${EVAL_COLORS[e]}`}
+            className={`flex h-16 min-w-0 flex-col short:h-12 items-center justify-center rounded-xl font-bold shadow-md transition active:scale-95 disabled:opacity-25 disabled:shadow-none ${EVAL_COLORS[e]}`}
           >
             <span className="text-2xl leading-none">{e}</span>
             <span className="text-[11px] font-medium">{allowed ? label : '—'}</span>

@@ -2,6 +2,13 @@ import type { Match, MatchState, Zone } from '@/domain/types';
 import { OUR_ZONES, POSITION_CELLS, THEIR_ZONES } from './courtGeometry';
 import { playerName } from './labels';
 
+/** Ficha de jugador: círculo blanco con sombra suave. */
+const CHIP =
+  'absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-lg font-extrabold tracking-tight shadow-[0_3px_8px_rgb(10_31_58/0.25)] transition sm:h-16 sm:w-16 sm:text-xl short:h-12 short:w-12 short:text-base';
+/** Jugador seleccionado: borde celeste con halo luminoso. */
+const SELECTED =
+  'scale-105 border-brand-sky bg-white text-brand-blue shadow-[0_0_0_5px_rgb(10_166_220/0.3),0_0_22px_rgb(10_166_220/0.7)]';
+
 export type ZonePick = { court: 'ours' | 'theirs'; onPick: (zone: Zone) => void } | null;
 
 interface CourtProps {
@@ -23,20 +30,27 @@ function Half({
 }) {
   return (
     <div className="grid h-full grid-cols-3 grid-rows-3" aria-label={label} role="group">
-      {zones.flat().map((zone) =>
+      {zones.flat().map((zone, i) =>
         pick ? (
           <button
             key={zone}
             type="button"
             onClick={() => pick(zone)}
             aria-label={`Zona ${zone} (${label})`}
-            className="relative border border-dashed border-slate-400/60 bg-brand-blue/10 text-2xl font-bold text-brand-blue hover:bg-brand-blue/25"
+            className="relative border border-dashed border-brand-ink/20 bg-brand-sky/15 text-2xl font-bold text-brand-blue transition hover:bg-brand-sky/35"
           >
             {zone}
           </button>
         ) : (
-          <div key={zone} className="relative border border-dashed border-slate-300/70">
-            <span className="absolute top-1 left-1.5 text-xs text-slate-400">{zone}</span>
+          <div
+            key={zone}
+            className={`relative border border-dashed border-brand-ink/15 ${
+              Math.floor(i / 3) === 1 ? 'bg-[#f1f6fb]' : 'bg-[#dde7f1]'
+            }`}
+          >
+            <span className="absolute top-1 left-1.5 text-[11px] font-semibold text-slate-500">
+              {zone}
+            </span>
           </div>
         ),
       )}
@@ -51,21 +65,21 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
   const picking = zonePick !== null;
 
   return (
-    <div className="relative mx-auto w-full max-w-[calc((100dvh-30rem)*2)] short:max-w-none">
-      <div className="mb-1 grid grid-cols-2 text-center text-xs short:hidden font-bold tracking-wider text-slate-500">
+    <div className="card relative mx-auto w-full max-w-[calc((100dvh-30rem)*2)] px-5 pt-3 pb-7 short:max-w-none short:px-3 short:pt-1 short:pb-4">
+      <div className="mb-5 grid grid-cols-2 text-center text-xs font-bold tracking-[0.18em] text-brand-ink/60 short:hidden">
         <span>NOSOTROS</span>
         <span>{match.opponentName.toUpperCase() || 'RIVAL'}</span>
       </div>
-      <div className="relative aspect-[2/1] w-full overflow-hidden rounded-xl border-2 border-slate-700 bg-sky-50">
+      <div className="relative aspect-[2/1] w-full rounded-[3px] bg-[#dde7f1] shadow-[0_0_0_2px_var(--color-brand-ink)]">
         <div className="grid h-full grid-cols-2">
-          <div className="bg-orange-100/70">
+          <div>
             <Half
               zones={OUR_ZONES}
               label="nuestra cancha"
               pick={zonePick?.court === 'ours' ? zonePick.onPick : null}
             />
           </div>
-          <div className="bg-orange-50/70">
+          <div>
             <Half
               zones={THEIR_ZONES}
               label="cancha rival"
@@ -73,11 +87,26 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
             />
           </div>
         </div>
-        {/* Red */}
-        <div
-          className="pointer-events-none absolute inset-y-0 left-1/2 w-1.5 -translate-x-1/2 bg-slate-700"
-          aria-hidden="true"
-        />
+        {/* Líneas de ataque (3 m): sólidas en la cancha y punteadas por fuera */}
+        {['33.333%', '66.667%'].map((left) => (
+          <div
+            key={left}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0"
+            style={{ left }}
+          >
+            <div className="absolute inset-y-0 -left-px w-0.5 bg-brand-ink/80" />
+            <div className="absolute -top-4 -left-px h-3 border-l-2 border-dashed border-brand-ink/60 short:-top-3 short:h-2" />
+            <div className="absolute -bottom-4 -left-px h-3 border-l-2 border-dashed border-brand-ink/60 short:-bottom-3 short:h-2" />
+          </div>
+        ))}
+        {/* Red con malla y postes */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2">
+          <div className="absolute inset-y-1 left-0.5 w-3 bg-[repeating-linear-gradient(0deg,rgb(10_31_58/0.18)_0_1px,transparent_1px_6px),repeating-linear-gradient(90deg,rgb(10_31_58/0.18)_0_1px,transparent_1px_6px)] opacity-80" />
+          <div className="absolute inset-y-0 -left-[3px] w-1.5 rounded-full bg-white shadow-[0_0_0_1.5px_var(--color-brand-ink)]" />
+          <div className="absolute -top-4 -left-1 h-4 w-2 rounded-full brand-gradient short:-top-3 short:h-3" />
+          <div className="absolute -bottom-4 -left-1 h-4 w-2 rounded-full brand-gradient short:-bottom-3 short:h-3" />
+        </div>
 
         {!picking &&
           match.modality === 'beach' &&
@@ -93,12 +122,12 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
                 aria-pressed={isSelected}
                 onClick={() => onSelectPlayer(isSelected ? null : id)}
                 style={{ left: '25%', top: i === 0 ? '20%' : '80%' }}
-                className={`absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-slate-500 bg-white text-lg font-bold text-slate-900 shadow-md transition sm:h-16 sm:w-16 sm:text-xl short:h-12 short:w-12 short:text-base ${isSelected ? 'ring-4 ring-brand-blue ring-offset-2' : ''}`}
+                className={`${CHIP} ${isSelected ? SELECTED : 'border-white bg-white text-brand-ink'}`}
               >
                 #{player?.number ?? '?'}
                 {isServer && (
                   <span
-                    className="absolute -top-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-amber-400"
+                    className="absolute -top-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-amber-400 shadow"
                     aria-hidden="true"
                   />
                 )}
@@ -123,16 +152,18 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
                 aria-pressed={isSelected}
                 onClick={() => onSelectPlayer(isSelected ? null : id)}
                 style={{ left: `${((col + 0.5) / 6) * 100}%`, top: `${((row + 0.5) / 3) * 100}%` }}
-                className={`absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 text-lg font-bold shadow-md transition sm:h-16 sm:w-16 sm:text-xl short:h-12 short:w-12 short:text-base ${
-                  isLibero
-                    ? 'border-teal-700 bg-brand-teal text-slate-900'
-                    : 'border-slate-500 bg-white text-slate-900'
-                } ${isSelected ? 'ring-4 ring-brand-blue ring-offset-2' : ''}`}
+                className={`${CHIP} ${
+                  isSelected
+                    ? SELECTED
+                    : isLibero
+                      ? 'border-white bg-gradient-to-br from-brand-teal to-teal-500 text-brand-navy'
+                      : 'border-white bg-white text-brand-ink'
+                }`}
               >
                 #{player?.number ?? '?'}
                 {isServer && (
                   <span
-                    className="absolute -top-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-amber-400"
+                    className="absolute -top-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-amber-400 shadow"
                     aria-hidden="true"
                   />
                 )}
@@ -146,8 +177,10 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
             aria-label="Jugador desconocido"
             aria-pressed={selectedPlayerId === null}
             onClick={() => onSelectPlayer(null)}
-            className={`absolute top-1/2 left-[25%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-slate-500 bg-white/80 text-lg font-bold text-slate-600 ${
-              selectedPlayerId === null ? 'ring-4 ring-brand-blue' : ''
+            className={`absolute top-1/2 left-[25%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed text-lg font-bold transition ${
+              selectedPlayerId === null
+                ? 'border-brand-sky bg-white text-brand-blue shadow-[0_0_0_5px_rgb(10_166_220/0.25)]'
+                : 'border-slate-400 bg-white/70 text-slate-500'
             }`}
           >
             ?

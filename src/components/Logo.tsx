@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-const BRAND_NAME = 'SporixData';
 const CANDIDATES = ['logo.svg', 'logo.png'] as const;
 
 /**
@@ -17,12 +16,17 @@ export function Logo() {
         <img
           src={`${import.meta.env.BASE_URL}${file}`}
           alt=""
-          className="h-9 w-9 rounded"
+          className="h-9 w-9 rounded-lg"
           data-testid="brand-logo"
           onError={() => setCandidateIndex((i) => i + 1)}
         />
       )}
-      <span className="text-lg font-bold tracking-tight">{BRAND_NAME}</span>
+      <span className="text-lg font-extrabold tracking-tight">
+        <span className="sr-only">SporixData</span>
+        <span aria-hidden="true">
+          Sporix<span className="brand-text">Data</span>
+        </span>
+      </span>
     </span>
   );
 }

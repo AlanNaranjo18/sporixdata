@@ -103,10 +103,10 @@ export function Section({
 }) {
   return (
     <section
-      className={`break-inside-avoid rounded-xl bg-white p-4 shadow-sm print:p-2 print:shadow-none ${className}`}
+      className={`break-inside-avoid card p-4 print:p-2 print:shadow-none ${className}`}
       aria-label={title}
     >
-      <h2 className="mb-3 flex items-center text-lg font-bold print:mb-1 print:text-base">
+      <h2 className="mb-3 flex items-center text-lg font-bold text-brand-ink print:mb-1 print:text-base">
         {title}
         {help}
       </h2>

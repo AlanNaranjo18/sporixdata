@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { ButtonLink } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { PageTitle } from '@/components/PageTitle';
@@ -22,7 +22,9 @@ import { HelpTip } from './HelpTip';
 import { ZoneBars } from './ZoneBars';
 import { ExportButtons, FilterSelect, PrintHeader, Section } from './ReportControls';
 import { setOptions } from './setOptions';
-import { ScoreChart } from './ScoreChart';
+
+// Recharts pesa: la gráfica se carga solo al abrir Estadísticas.
+const ScoreChart = lazy(() => import('./ScoreChart').then((m) => ({ default: m.ScoreChart })));
 import type { FormulaKey } from './formulas';
 
 const effClass = (v: number | null) =>
@@ -51,9 +53,15 @@ function Card({
     slate: 'text-slate-700',
     red: 'text-red-600',
   };
+  const bars = {
+    blue: 'before:bg-brand-blue',
+    teal: 'before:bg-brand-teal',
+    slate: 'before:bg-slate-400',
+    red: 'before:bg-red-500',
+  };
   return (
     <div
-      className={`rounded-xl p-4 shadow-sm print:p-2 print:shadow-none ${tone === 'red' ? 'bg-red-50' : 'bg-white'}`}
+      className={`card relative overflow-hidden p-4 pl-5 before:absolute before:inset-y-0 before:left-0 before:w-1.5 print:p-2 print:shadow-none ${bars[tone]}`}
     >
       <p className="flex items-center font-semibold text-slate-700">
         {title}
@@ -555,10 +563,12 @@ function Report({ match, state }: { match: Match; state: MatchState }) {
               <figcaption className="text-sm font-semibold text-slate-600">
                 Set {s.setNumber}: {s.us}–{s.them}
               </figcaption>
-              <ScoreChart
-                points={progression(state.rallies, s.setNumber)}
-                opponent={match.opponentName}
-              />
+              <Suspense fallback={<div className="h-[200px]" aria-hidden="true" />}>
+                <ScoreChart
+                  points={progression(state.rallies, s.setNumber)}
+                  opponent={match.opponentName}
+                />
+              </Suspense>
             </figure>
           ))}
         </div>

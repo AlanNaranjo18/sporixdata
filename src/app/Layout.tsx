@@ -23,9 +23,9 @@ export function Layout() {
   const inMatch = hasMatch && matchRoutes.includes(pathname);
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 print:bg-white">
+    <div className="min-h-dvh bg-brand-mist text-slate-900 print:bg-white">
       <RotateNotice />
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white short:py-0.5 print:hidden">
+      <header className="relative flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white shadow-lg shadow-brand-navy/20 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:brand-gradient short:py-0.5 print:hidden">
         <Link
           to={ROUTES.home}
           className="flex min-h-11 items-center gap-2 rounded"

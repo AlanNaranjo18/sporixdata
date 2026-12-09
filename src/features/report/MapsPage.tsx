@@ -20,7 +20,7 @@ const SKILL_OPTIONS: { value: MapSkill; label: string }[] = [
   { value: 'A', label: 'Ataque' },
   { value: 'S', label: 'Saque' },
 ];
-const COLORS: Record<MapSkill, string> = { A: '#ea580c', S: '#1f7fe0' };
+const COLORS: Record<MapSkill, string> = { A: '#ef4444', S: '#0b74de' };
 
 function Maps({ match, state }: { match: Match; state: MatchState }) {
   const [setNumber, setSetNumber] = useState<number | null>(null);

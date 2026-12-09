@@ -129,7 +129,7 @@ export function RosterPage() {
         copia.
       </p>
 
-      <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mb-6 card p-4">
         <h2 className="mb-3 font-semibold">Agregar jugador</h2>
         <PlayerForm idPrefix="new" initial={EMPTY} submitLabel="Agregar" onSubmit={addPlayer} />
       </section>
@@ -137,7 +137,7 @@ export function RosterPage() {
       {players.length === 0 ? (
         <p className="text-slate-600">Todavía no hay jugadores.</p>
       ) : (
-        <table className="w-full border-collapse overflow-hidden rounded-xl bg-white">
+        <table className="w-full border-collapse overflow-hidden card">
           <caption className="sr-only">Jugadores de la plantilla</caption>
           <thead className="bg-slate-100 text-left text-sm">
             <tr>

@@ -8,7 +8,7 @@
 | 3 — Pantalla de registro | Cerrada | 2026-12-09 |
 | 4 — Reportes y descargas | Cerrada | 2026-12-09 |
 | 5 — Voleibol de playa | Cerrada | 2026-12-09 |
-| 6 — Pulido y lanzamiento | Pendiente | |
+| 6 — Pulido y lanzamiento | Falta publicar | |
 
 ## Bitácora
 
@@ -197,6 +197,39 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 - La validación humana.
 - Si se recarga la página justo después de un punto con aviso, el aviso grande vuelve a salir, porque el cierre no se guarda.
 
+### 2026-12-09 — Fase 6: Pulido y lanzamiento (falta publicar)
+
+**Qué se hizo**
+- **Celular solo en horizontal**, sin diseño vertical (el usuario lo confirmó otra vez el 2026-12-09). Se cambió la tarea 1 en `docs/04`.
+- **Accesibilidad:**
+  - Contraste AA en los botones de evaluación: `+` verde 700, `!` gris 600, `-` naranja 700, `/` morado 700 y `#` verde 900, todos con texto blanco.
+  - Los números de zona de la cancha pasaron a gris 500.
+  - Ya estaban hechos: el foco visible (contorno turquesa) y las etiquetas ARIA de los jugadores en cancha (número, nombre, posición, si saca, si es líbero), de las zonas y de las evaluaciones.
+- **Rendimiento:** la gráfica (Recharts) se carga solo al abrir Estadísticas. Desaparece la advertencia de paquete de más de 500 kB: el código principal pesa 365 kB (112 kB comprimido).
+- **E2E (Playwright)** en 1280×800 y 844×390 (celular horizontal):
+  - `e2e/indoor.spec.ts`: plantilla → partido de piso a 3 sets → estadísticas, CSV y recarga.
+  - `e2e/beach.spec.ts`: pareja → partido de playa a 2 sets con el aviso de cambio de cancha → sacadores.
+  - En local las 6 pruebas pasan con el Edge instalado (`PW_CHANNEL=msedge`). En CI se instala Chromium y corre `npm run test:e2e`.
+- **Guía de usuario:** `docs/GUIA-USUARIO.md` con el flujo, los códigos, las evaluaciones, el código rápido, los atajos y las salidas.
+- **README:** uso, desarrollo y pasos para publicar en Cloudflare Pages.
+- **Mejora visual** pedida por el usuario el 2026-12-09:
+  - Colores del logo: azul marino `#011428`, azul `#0b74de`, celeste `#0aa6dc` y turquesa `#10d9c4`.
+  - Degradado azul → turquesa en los botones principales, la línea bajo la cabecera y el texto "Data" del logo.
+  - Portada con el logo, tarjetas con sombra azulada y marcador del registro en azul marino.
+  - Cancha del registro rediseñada: celeste grisáceo con franjas, líneas azul marino, líneas de 3 m que siguen punteadas por fuera, red con malla y postes, jugadores en círculos blancos con halo celeste al seleccionarlos.
+  - Mapa de calor como el de la imagen de referencia: fondo celeste, cancha color arena, manchas de calor difuminadas de rojo a amarillo y trayectorias curvas con degradado (rojo en ataque, azul en saque).
+
+**Criterios de aceptación**
+- **`npm run check` y `npm run test:e2e` en verde en la integración continua:**
+  - En local los dos pasan: 234 pruebas y 6 E2E.
+  - El repositorio todavía no tiene remoto en GitHub, así que la integración continua aún no ha corrido.
+- **Un usuario nuevo registra un set sin ayuda: pendiente** (validación humana, con `docs/GUIA-USUARIO.md` a mano).
+
+**Pendientes (los hace el usuario)**
+- Subir el repositorio a GitHub y revisar que CI quede en verde.
+- Conectar Cloudflare Pages con los pasos del README.
+- Crear la etiqueta `v1.0.0`.
+
 ## Decisiones tomadas fuera de la especificación
 
 <!-- Toda decisión que no esté en docs/01–05 se anota aquí y, si es permanente, se pasa al documento correspondiente. -->
@@ -256,3 +289,6 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
   - Corrección en playa: si pasamos a sacar, saca el siguiente del orden. Si ya sacábamos y el sacador sigue en la pareja, no cambia. Una `lineupCorrection` con `lineup` en playa → `error` `INVALID_FOR_BEACH`.
   - El punto que cierra el set no genera avisos de cambio de cancha ni de tiempo técnico.
   - Si en un mismo punto hay tiempo técnico y cambio de cancha, se avisa primero el tiempo técnico.
+- **Fase 6:**
+  - Celular solo en horizontal, también en la Fase 6 (decisión del usuario).
+  - Las E2E usan en local el navegador instalado (`PW_CHANNEL`) para no descargar Chromium. En CI se usa el Chromium de Playwright.

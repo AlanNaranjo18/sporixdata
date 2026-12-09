@@ -17,10 +17,7 @@ export function EventsPanel({ match, state, flashId, onOpen }: EventsPanelProps)
   const flagged = new Map(state.diagnostics.map((d) => [d.eventId, d.severity]));
 
   return (
-    <section
-      className="flex h-full min-h-0 flex-col rounded-xl bg-white shadow-sm"
-      aria-labelledby="events-title"
-    >
+    <section className="flex h-full min-h-0 flex-col card" aria-labelledby="events-title">
       <h2 id="events-title" className="px-4 pt-3 pb-2 text-lg font-semibold">
         Eventos
       </h2>

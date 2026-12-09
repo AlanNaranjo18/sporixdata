@@ -4,10 +4,12 @@ import { Link, type LinkProps } from 'react-router';
 type Variant = 'primary' | 'secondary' | 'danger';
 
 const BASE =
-  'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-blue text-white hover:bg-blue-700',
-  secondary: 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-100',
+  primary:
+    'brand-gradient text-white shadow-md shadow-brand-blue/25 hover:brightness-110 active:brightness-95',
+  secondary:
+    'border border-slate-200 bg-white text-brand-ink shadow-sm hover:border-brand-sky hover:text-brand-blue',
   danger: 'bg-red-600 text-white hover:bg-red-700',
 };
 

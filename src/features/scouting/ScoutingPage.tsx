@@ -66,39 +66,39 @@ function ScoreBar({ match, state }: { match: Match; state: MatchState }) {
     );
   return (
     <div
-      className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-2 shadow-sm short:gap-x-2 short:gap-y-0.5 short:px-2 short:py-1"
+      className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-navy px-4 py-2 text-white shadow-lg shadow-brand-navy/20 short:gap-x-2 short:gap-y-0.5 short:px-2 short:py-1"
       aria-label="Marcador"
     >
       <div className="flex items-center gap-2 text-3xl font-bold tabular-nums short:text-2xl">
-        <span className="text-sm font-semibold text-slate-500">NOSOTROS</span>
+        <span className="text-sm font-semibold text-slate-300">NOSOTROS</span>
         {dot('us')}
         <span data-testid="score-us">{score.us}</span>
         <span>–</span>
         <span data-testid="score-them">{score.them}</span>
         {dot('them')}
-        <span className="text-sm font-semibold text-slate-500">
+        <span className="text-sm font-semibold text-slate-300">
           {match.opponentName.toUpperCase()}
         </span>
       </div>
       <div className="flex flex-wrap gap-1 text-sm short:text-xs">
-        <span className="rounded-lg bg-slate-100 px-3 py-1 font-semibold">
+        <span className="rounded-lg bg-white/10 px-3 py-1 font-semibold">
           SET {set?.setNumber ?? 1}
         </span>
-        <span className="rounded-lg bg-slate-100 px-3 py-1">
+        <span className="rounded-lg bg-white/10 px-3 py-1">
           Sets {state.setsWon.us}–{state.setsWon.them}
         </span>
         {match.modality === 'beach' && state.currentSet && state.servingSide === 'us' && (
-          <span className="rounded-lg bg-slate-100 px-3 py-1 font-semibold" data-testid="server">
+          <span className="rounded-lg bg-white/10 px-3 py-1 font-semibold" data-testid="server">
             Saca {playerName(match, state.server)}
           </span>
         )}
         {state.rotation !== null && state.currentSet && (
-          <span className="rounded-lg bg-slate-100 px-3 py-1 font-semibold" data-testid="rotation">
+          <span className="rounded-lg bg-white/10 px-3 py-1 font-semibold" data-testid="rotation">
             Rotación P{state.rotation}
           </span>
         )}
         {state.currentSet && (
-          <span className="rounded-lg bg-slate-100 px-3 py-1">
+          <span className="rounded-lg bg-white/10 px-3 py-1">
             T {state.currentSet.timeoutsUsed.us}|{state.currentSet.timeoutsUsed.them} · C{' '}
             {state.currentSet.subsUsed}
           </span>
@@ -203,7 +203,7 @@ function SetOverPanel({
         : null;
   const scoreText = `${last.score.us}–${last.score.them}`;
   return (
-    <section className="flex flex-col items-start gap-4 rounded-xl bg-white p-6 shadow-sm">
+    <section className="flex flex-col items-start gap-4 card p-6">
       {state.finished ? (
         <>
           <h2 className="text-2xl font-bold">
@@ -398,7 +398,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
   const lastEl = (
     <>
       <p
-        className="rounded-lg bg-slate-800 px-3 py-1 text-sm text-white"
+        className="rounded-lg bg-brand-ink px-3 py-1 text-sm text-white"
         aria-live="polite"
         data-testid="last-point"
       >
@@ -526,7 +526,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
   );
   const codeEl = (
     <>
-      <div className="flex flex-col gap-1 rounded-xl bg-white p-3 shadow-sm">
+      <div className="flex flex-col gap-1 card p-3">
         <form onSubmit={submitCode} className="flex flex-col gap-1">
           <label htmlFor="quick-code" className="text-sm font-semibold text-slate-700">
             Código rápido

@@ -17,7 +17,9 @@ export function MatchTabs() {
           to={to}
           className={({ isActive }) =>
             `flex min-h-11 items-center rounded-lg px-4 font-semibold ${
-              isActive ? 'bg-white/15 text-white' : 'text-slate-300 hover:text-white'
+              isActive
+                ? 'bg-white/10 text-white shadow-[inset_0_-3px_0_var(--color-brand-teal)]'
+                : 'text-slate-300 hover:text-white'
             }`
           }
         >
