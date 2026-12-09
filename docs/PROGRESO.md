@@ -6,7 +6,7 @@
 | 1 — Motor del dominio (piso) | Cerrada | 2026-12-08 |
 | 2 — Plantilla, partido nuevo y guardado local | Cerrada | 2026-12-08 |
 | 3 — Pantalla de registro | En validación humana | |
-| 4 — Reportes y descargas | Pendiente | |
+| 4 — Reportes y descargas | En validación humana | |
 | 5 — Voleibol de playa | Pendiente | |
 | 6 — Pulido y lanzamiento | Pendiente | |
 
@@ -120,6 +120,47 @@
 **Pendientes**
 - La validación humana de arriba, y ajustar según los comentarios del usuario antes de cerrar la fase.
 
+### 2026-12-09 — Fase 4: Reportes y descargas (falta comprobar el CSV en Excel)
+
+Se empezó con la Fase 3 todavía en validación humana, por decisión del usuario (pidió `/fase 4`).
+
+**Qué se hizo**
+- `domain/reports/` (puro, con pruebas):
+  - `format`: `ratio`, porcentaje sin decimales y eficiencia con 2 decimales y coma; `—` si el total es 0.
+  - `filter`: filtros por set y por rotación al inicio del rally.
+  - `counts`, `playerStats`: indicadores por jugador y fila del equipo.
+  - `teamStats`: sideout y break (también por rotación), origen de los puntos, marcador por set.
+  - `attackStats`: ataque por fase K1/K2, ataque K1 según la recepción, distribución del armador por zona, por fase y por rotación.
+  - `maps`: calor por zona de destino y flechas inicio → fin.
+  - `progression`: marcador después de cada rally.
+- **Estadísticas** (`#/partido/reporte`):
+  - Arriba, 4 tarjetas: recepción positiva, eficiencia de ataque, eficiencia de saque y errores. Filtros de set y rotación.
+  - Secciones: marcador por set con sideout y break; origen de los puntos; rotaciones; jugadores (tabla ordenable con fila "Equipo"); ataque por fase; ataque K1 según la recepción; distribución del armador; evolución del marcador (Recharts, una gráfica por set).
+  - Cada indicador tiene un "?" con su fórmula.
+- **Mapas** (`#/partido/mapas`): cancha horizontal en SVG con el calor por zona de destino en la cancha rival y flechas desde la zona de inicio. Filtros de set, fundamento (Ataque o Saque) y jugador. Al lado, la distribución del armador con barras.
+- **Salidas:**
+  - "Imprimir / PDF" usa `window.print()`. La hoja es A4 horizontal, lleva el encabezado con el logo, el partido y los filtros, y oculta la barra y los botones.
+  - "Descargar CSV" sigue `docs/02` §5: BOM, `;`, CRLF, una fila por acción y filas `PUNTO_RIVAL` y `ERROR_RIVAL`. Se arma en `export/csv.ts` y se descarga con `lib/download.ts`.
+- Pruebas: `reports.e10.test.ts` (13), `export/csv.test.ts` (6), `features/report/report.test.tsx` (6). En total hay 216 pruebas en verde. Cobertura de `domain/reports`: 100 % de líneas y 96,9 % de ramas.
+
+**Criterios de aceptación**
+- **Los números de E10 aparecen tal cual en la UI:**
+  - Lo verifica `report.test.tsx`: tarjetas, sideout 2/3 (67 %), break 2/5 (40 %), rotaciones, filas de cada jugador y del equipo, origen de los puntos, K1/K2 y recepción.
+  - También lo revisé en el navegador a 1280×800 cargando E10.
+- **El PDF cabe en A4 horizontal sin cortar tablas:**
+  - Generé el PDF de Estadísticas y el de Mapas con Edge sin interfaz (Playwright, `@page` A4 horizontal).
+  - Estadísticas ocupa 2 hojas: en la primera van las tarjetas, el resumen y la tabla de jugadores completa; en la segunda, el ataque y la evolución. Mapas ocupa 1 hoja. Ninguna tabla queda cortada.
+  - Falta que el usuario lo imprima desde su navegador.
+- **El CSV abre bien en Excel en español: pendiente de comprobación manual.** Descargar el CSV desde Estadísticas, abrirlo con doble clic en Excel y revisar que las columnas se separen y que los acentos (p. ej. "Recepción", nombres con tilde) se vean bien.
+
+**Revisión en el navegador**
+- 1280×800: Estadísticas y Mapas con E10.
+- 844×390: el reporte se desplaza en vertical y la tabla de jugadores tiene su propio desplazamiento horizontal.
+
+**Pendientes**
+- Comprobar el CSV en Excel y el PDF impreso desde el navegador.
+- La compilación avisa que el paquete pasa de 500 kB por Recharts. Se puede cargar el reporte bajo demanda en la Fase 6.
+
 ## Decisiones tomadas fuera de la especificación
 
 <!-- Toda decisión que no esté en docs/01–05 se anota aquí y, si es permanente, se pasa al documento correspondiente. -->
@@ -163,3 +204,13 @@
   - Solo se editan acciones y puntos del rival; los demás eventos solo se pueden borrar.
   - PDF y CSV quedan para la Fase 4, como dice el plan.
   - Celular: el aviso de girar no bloquea la orientación, porque sin PWA no se puede.
+- **Fase 4** (aprobadas por el usuario el 2026-12-09):
+  - La tabla de jugadores muestra solo a quienes tienen acciones, ordenados por número. El jugador desconocido aparece como "Desconocido" al final. La fila "Equipo" suma todo, incluido el desconocido.
+  - La tarjeta "Errores" es el total de errores del equipo según la fórmula de `docs/01` (sin las defensas falladas, que se muestran debajo).
+  - El filtro de rotación usa la rotación al inicio del rally, tanto para las acciones como para sideout y break.
+  - La distribución del armador cuenta todos los ataques (A) por su zona de inicio, no solo los que siguen a un armado.
+  - En "Ataque K1 según la recepción", la fila "Sin recepción" aparece solo si hay ataques K1 sin recepción previa.
+  - Mapas: el calor usa la zona de destino; una flecha necesita zona de inicio y de destino. El fundamento por defecto es Ataque. La "Distribución del armador" de Mapas sigue el filtro de set.
+  - La evolución muestra una gráfica por set (o solo el set filtrado).
+  - CSV: `saca` y `punto_para` dicen "nosotros" o "rival"; `sacador` es el número del jugador; en `PUNTO_RIVAL` la columna `tipo` dice cómo ganó el rival (ataque, saque, bloqueo, otro); `hora` es la hora local `HH:MM:SS`. El archivo se llama `sporixdata-AAAA-MM-DD-rival.csv`.
+  - Las eficiencias negativas se escriben con el guion normal (`-0,25`).

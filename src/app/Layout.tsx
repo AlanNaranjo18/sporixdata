@@ -23,9 +23,9 @@ export function Layout() {
   const inMatch = hasMatch && matchRoutes.includes(pathname);
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
+    <div className="min-h-dvh bg-slate-50 text-slate-900 print:bg-white">
       <RotateNotice />
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white short:py-0.5">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white short:py-0.5 print:hidden">
         <Link
           to={ROUTES.home}
           className="flex min-h-11 items-center gap-2 rounded"
@@ -35,7 +35,7 @@ export function Layout() {
         </Link>
         {inMatch && <MatchTabs />}
       </header>
-      <main className={inMatch ? 'p-3 short:p-1.5' : 'mx-auto max-w-6xl p-4'}>
+      <main className={inMatch ? 'p-3 short:p-1.5 print:p-0' : 'mx-auto max-w-6xl p-4'}>
         {matchLoadError && <Notice onDismiss={dismissMatchError}>{matchLoadError}</Notice>}
         {rosterLoadError && <Notice onDismiss={dismissRosterError}>{rosterLoadError}</Notice>}
         {(matchSaveFailed || rosterSaveFailed) && <Notice>{SAVE_FAILED}</Notice>}

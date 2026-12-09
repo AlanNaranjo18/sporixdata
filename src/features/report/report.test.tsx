@@ -1,0 +1,241 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from '@/app/AppRoutes';
+import { ROUTES } from '@/app/routes';
+import { e10Events } from '@/domain/__tests__/fixtures';
+import { act, INDOOR_PLAYERS } from '@/domain/__tests__/helpers';
+import type { MatchEvent } from '@/domain/types';
+import { useMatchStore } from '@/store/matchStore';
+
+beforeAll(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
+
+function seed(events: MatchEvent[]) {
+  const s = useMatchStore.getState();
+  s.createMatch(
+    {
+      modality: 'indoor',
+      opponentName: 'Tigres',
+      competition: 'Liga',
+      date: '2026-12-08',
+      setPoints: 25,
+    },
+    INDOOR_PLAYERS,
+  );
+  s.addEvent({
+    type: 'setStart',
+    setNumber: 1,
+    firstServe: 'us',
+    lineup: ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'],
+    setterId: 'n1',
+    liberoIds: ['n10'],
+  });
+  for (const e of events) {
+    const { id: _id, ts: _ts, ...rest } = e;
+    s.addEvent(rest);
+  }
+}
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  localStorage.clear();
+  useMatchStore.getState().hydrate();
+});
+
+describe('Estadísticas', () => {
+  it('sin partido', () => {
+    renderAt(ROUTES.report);
+    expect(screen.getByText('No hay un partido en curso.')).toBeInTheDocument();
+  });
+
+  it('los números de E10 aparecen tal cual', () => {
+    seed(e10Events());
+    renderAt(ROUTES.report);
+    expect(screen.getByTestId('card-recPos')).toHaveTextContent('67 %');
+    expect(screen.getByTestId('card-attackEff')).toHaveTextContent('0,17');
+    expect(screen.getByTestId('card-serveEff')).toHaveTextContent('-0,25');
+    expect(screen.getByTestId('card-errors')).toHaveTextContent('3');
+    expect(screen.getByTestId('sideout')).toHaveTextContent('2/3 (67 %)');
+    expect(screen.getByTestId('break')).toHaveTextContent('2/5 (40 %)');
+
+    const players = screen.getByRole('region', { name: 'Jugadores' });
+    const row = (name: string) => within(players).getByRole('rowheader', { name }).closest('tr');
+    const cells = (name: string) =>
+      [...(row(name)?.querySelectorAll('td') ?? [])].map((td) => td.textContent);
+    // Ataque n4: tot 3, err 0, bloq 1, pts 1, kill 33 %, ef 0,00; bloqueo 1; puntos 2; errores 1; balance +1.
+    expect(cells('#4 Cuatro').slice(8)).toEqual([
+      '3',
+      '0',
+      '1',
+      '1',
+      '33 %',
+      '0,00',
+      '1',
+      '0',
+      '0',
+      '2',
+      '1',
+      '+1',
+    ]);
+    // Recepción n2: tot 2, pos 50 %, perf 50 %.
+    expect(cells('#2 Dos').slice(4, 8)).toEqual(['2', '0', '50 %', '50 %']);
+    expect(cells('#3 Tres').slice(12, 14)).toEqual(['100 %', '1,00']);
+    expect(cells('#1 Uno').slice(0, 4)).toEqual(['2', '1', '0', '-0,50']);
+    expect(cells('Equipo').slice(0, 8)).toEqual(['4', '1', '0', '-0,25', '3', '0', '67 %', '33 %']);
+    expect(cells('Equipo').slice(8, 14)).toEqual(['6', '1', '1', '3', '50 %', '0,17']);
+
+    const origin = screen.getByRole('region', { name: 'Origen de los puntos' });
+    const originRow = (name: string) =>
+      [
+        ...(within(origin).getByRole('rowheader', { name }).closest('tr')?.querySelectorAll('td') ??
+          []),
+      ].map((td) => td.textContent);
+    expect(originRow('ataque')).toEqual(['3', '1']);
+    expect(originRow('bloqueo')).toEqual(['1', '1']);
+    expect(originRow('error nuestro')).toEqual(['0', '2']);
+
+    const rot = screen.getByRole('region', { name: 'Rotaciones' });
+    expect(within(rot).getByRole('rowheader', { name: 'P1' }).closest('tr')).toHaveTextContent(
+      'P11/1 (100 %)1/2 (50 %)',
+    );
+    expect(within(rot).getByRole('rowheader', { name: 'P5' }).closest('tr')).toHaveTextContent(
+      'P50/0 (—)0/1 (0 %)',
+    );
+
+    const phase = screen.getByRole('region', { name: 'Ataque por fase' });
+    expect(
+      within(phase).getByRole('rowheader', { name: 'K1 (sideout)' }).closest('tr'),
+    ).toHaveTextContent('K1 (sideout)310133 %0,00');
+    expect(
+      within(phase).getByRole('rowheader', { name: 'K2 (transición)' }).closest('tr'),
+    ).toHaveTextContent('K2 (transición)321067 %0,33');
+    const rec = screen.getByRole('region', { name: 'Ataque K1 según la recepción' });
+    expect(
+      within(rec)
+        .getByRole('rowheader', { name: /regular/ })
+        .closest('tr'),
+    ).toHaveTextContent('Recepción regular (!)0000——');
+    expect(screen.getByText('Set 1: 4–4')).toBeInTheDocument();
+  });
+
+  it('filtro por rotación y por set; ordenar; ayuda con la fórmula', async () => {
+    seed(e10Events());
+    const user = userEvent.setup();
+    renderAt(ROUTES.report);
+    await user.selectOptions(screen.getByLabelText(/Rotación/), 'P6');
+    expect(screen.getByTestId('sideout')).toHaveTextContent('1/2 (50 %)');
+    expect(screen.getByTestId('break')).toHaveTextContent('1/2 (50 %)');
+    await user.selectOptions(screen.getByLabelText(/Rotación/), 'Todas');
+    await user.selectOptions(screen.getByLabelText(/^Set/), 'Set 1');
+    expect(screen.getByTestId('sideout')).toHaveTextContent('2/3 (67 %)');
+
+    const players = screen.getByRole('region', { name: 'Jugadores' });
+    const order = () =>
+      within(players)
+        .getAllByRole('rowheader')
+        .map((h) => h.textContent);
+    await user.click(within(players).getByRole('button', { name: 'Ordenar por Balance' }));
+    expect(order()[0]).toBe('#3 Tres');
+    await user.click(within(players).getByRole('button', { name: 'Ordenar por Balance' }));
+    expect(order()[0]).toBe('#1 Uno');
+    await user.click(within(players).getByRole('button', { name: 'Ordenar por Balance' }));
+    expect(order()[0]).toBe('#1 Uno');
+    expect(order()[1]).toBe('#2 Dos');
+
+    await user.click(screen.getByRole('button', { name: 'Fórmula: Ataque' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Eficiencia de ataque = (# − = − /) / total de ataques',
+    );
+  });
+
+  it('descargar CSV e imprimir', async () => {
+    seed(e10Events());
+    const created: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (b: Blob) => (created.push(b), 'blob:x'),
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    renderAt(ROUTES.report);
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar CSV' }));
+    expect(click).toHaveBeenCalledOnce();
+    expect(created[0]?.type).toBe('text/csv;charset=utf-8');
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir / PDF' }));
+    expect(print).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Mapas', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('mapa de calor por fundamento y jugador; distribución del armador', async () => {
+    seed([
+      act('S', 'n1', '+', { startZone: 1, endZone: 5 }),
+      act('D', 'n6', '+'),
+      act('E', 'n1', '#'),
+      act('A', 'n4', '#', { startZone: 4, endZone: 5 }),
+      act('S', 'n1', '-', { startZone: 1, endZone: 6 }),
+      act('D', 'n5', '+'),
+      act('A', 'n3', '+', { startZone: 3, endZone: 1 }),
+      act('D', 'n6', '+'),
+      act('A', 'n4', '#', { startZone: 4, endZone: 5 }),
+    ]);
+    const user = userEvent.setup();
+    renderAt(ROUTES.maps);
+    const heat = (z: number) => screen.getByTestId(`heat-${z}`).getAttribute('data-count');
+    expect(heat(5)).toBe('2');
+    expect(heat(1)).toBe('1');
+    expect(screen.getByTestId('map-summary')).toHaveTextContent(
+      '3 ataques · 3 con zona de destino · 3 con trayectoria completa',
+    );
+    const dist = screen.getByRole('region', { name: 'Distribución del armador' });
+    expect(dist).toHaveTextContent('Zona 467 % (2)');
+
+    await user.selectOptions(screen.getByLabelText(/Jugador/), '#3 Tres');
+    expect(heat(5)).toBe('0');
+    expect(heat(1)).toBe('1');
+
+    await user.selectOptions(screen.getByLabelText(/Fundamento/), 'Saque');
+    expect(heat(5)).toBe('1');
+    expect(heat(6)).toBe('1');
+    expect(screen.getByRole('img', { name: /zona 5: 1, zona 6: 1/ })).toBeInTheDocument();
+  });
+
+  it('sin zonas sugiere activar "Pedir zonas"; sin partido avisa', async () => {
+    seed([act('S', 'n1', '+')]);
+    const user = userEvent.setup();
+    const view = renderAt(ROUTES.maps);
+    await user.selectOptions(screen.getByLabelText(/Fundamento/), 'Saque');
+    expect(
+      screen.getByText('Para ver el mapa, activa "Pedir zonas" en el registro.'),
+    ).toBeInTheDocument();
+    view.unmount();
+    useMatchStore.getState().discardMatch();
+    renderAt(ROUTES.maps);
+    expect(screen.getByText('No hay un partido en curso.')).toBeInTheDocument();
+  });
+});

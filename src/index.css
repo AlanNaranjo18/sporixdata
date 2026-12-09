@@ -15,3 +15,23 @@
 @custom-variant phone-portrait (@media (orientation: portrait) and (max-width: 767px));
 /* Celular en horizontal: poca altura, diseño compacto del registro. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+
+/* Impresión del reporte: A4 horizontal (docs/02 §5). */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  html,
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  table {
+    break-inside: avoid;
+  }
+  tr,
+  figure {
+    break-inside: avoid;
+  }
+}
