@@ -11,6 +11,7 @@ import { useMatchStore } from '@/store/matchStore';
 import { HelpTip } from './HelpTip';
 import { ExportButtons, PrintHeader, Section } from './ReportControls';
 import type { FormulaKey } from './formulas';
+import { StatCards } from './StatCards';
 import { teamName } from '@/features/scouting/labels';
 
 const effClass = (v: number | null) =>
@@ -202,47 +203,73 @@ function SetsTable({
       </td>
     ));
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm print:text-[10px]">
-        <thead>
-          <tr className="text-xs text-slate-500">
-            <th />
-            {GROUPS.map((g, i) => (
-              <th key={i} colSpan={g.span} className="border-b border-slate-200 px-1 font-semibold">
-                {g.group}
-              </th>
-            ))}
-          </tr>
-          <tr className="bg-slate-50 text-xs">
-            <th className="px-2 py-1 text-left">Set</th>
-            {COLS.map((c, i) => (
-              <th key={i} className="px-1 py-1 whitespace-nowrap">
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ setNumber, line }) => (
-            <tr key={setNumber} className="border-b border-slate-100">
-              <th scope="row" className="px-2 py-1.5 text-left font-medium whitespace-nowrap">
-                Set {setNumber}
-                <span className="ml-2 text-xs text-slate-500">{scores.get(setNumber)}</span>
-              </th>
-              {cells(line)}
+    <>
+      <div className="xl:hidden print:hidden">
+        <StatCards
+          cols={COLS}
+          items={[
+            ...rows.map(({ setNumber, line }) => ({
+              key: String(setNumber),
+              title: (
+                <>
+                  Set {setNumber}
+                  <span className="ml-2 text-xs font-normal text-slate-500">
+                    {scores.get(setNumber)}
+                  </span>
+                </>
+              ),
+              line,
+            })),
+            { key: 'match', title: 'Partido', line: total, total: true },
+          ]}
+        />
+      </div>
+      <div className="hidden xl:block print:block">
+        <table className="w-full text-sm print:text-[10px]">
+          <thead>
+            <tr className="text-xs text-slate-500">
+              <th />
+              {GROUPS.map((g, i) => (
+                <th
+                  key={i}
+                  colSpan={g.span}
+                  className="border-b border-slate-200 px-1 font-semibold"
+                >
+                  {g.group}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="bg-brand-sky/10 font-bold">
-            <th scope="row" className="px-2 py-1.5 text-left">
-              Partido
-            </th>
-            {cells(total)}
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+            <tr className="bg-slate-50 text-xs">
+              <th className="px-2 py-1 text-left">Set</th>
+              {COLS.map((c, i) => (
+                <th key={i} className="px-1 py-1 whitespace-nowrap">
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ setNumber, line }) => (
+              <tr key={setNumber} className="border-b border-slate-100">
+                <th scope="row" className="px-2 py-1.5 text-left font-medium whitespace-nowrap">
+                  Set {setNumber}
+                  <span className="ml-2 text-xs text-slate-500">{scores.get(setNumber)}</span>
+                </th>
+                {cells(line)}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="bg-brand-sky/10 font-bold">
+              <th scope="row" className="px-2 py-1.5 text-left">
+                Partido
+              </th>
+              {cells(total)}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -313,7 +340,11 @@ function Players({ match, state }: { match: Match; state: MatchState }) {
         </div>
         <ExportButtons />
       </div>
-      <div role="group" aria-label="Elegir jugador" className="flex flex-wrap gap-2 print:hidden">
+      <div
+        role="group"
+        aria-label="Elegir jugador"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 print:hidden"
+      >
         {byNumber.map((p) => {
           const active = p.id === player?.id;
           return (
@@ -322,20 +353,25 @@ function Players({ match, state }: { match: Match; state: MatchState }) {
               type="button"
               aria-pressed={active}
               onClick={() => setChosen(p.id)}
-              className={`flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pr-4 pl-1 font-semibold transition ${
+              className={`flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-xl border p-2 text-left transition ${
                 active
                   ? 'border-transparent brand-gradient text-white shadow-md shadow-brand-blue/30'
                   : 'border-slate-200 bg-white text-brand-ink hover:border-brand-sky'
               }`}
             >
               <span
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold ${
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-base font-extrabold tabular-nums ${
                   active ? 'bg-white/20' : 'bg-brand-mist'
                 }`}
               >
                 {p.number}
               </span>
-              {p.name}
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="truncate font-semibold">{p.name}</span>
+                <span className={`truncate text-xs ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                  {ROLE_LABELS[p.role]}
+                </span>
+              </span>
             </button>
           );
         })}

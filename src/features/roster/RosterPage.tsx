@@ -137,7 +137,7 @@ export function RosterPage() {
       {players.length === 0 ? (
         <p className="text-slate-600">Todavía no hay jugadores.</p>
       ) : (
-        <div className="overflow-x-auto card">
+        <div className="card overflow-hidden">
           <table className="w-full border-collapse">
             <caption className="sr-only">Jugadores de la plantilla</caption>
             <thead className="bg-slate-100 text-left text-sm">
@@ -148,7 +148,7 @@ export function RosterPage() {
                 <th scope="col" className="p-3">
                   Nombre
                 </th>
-                <th scope="col" className="p-3">
+                <th scope="col" className="p-2 sm:p-3">
                   Rol
                 </th>
                 <th scope="col" className="p-3">
@@ -176,11 +176,11 @@ export function RosterPage() {
                   </tr>
                 ) : (
                   <tr key={p.id} className="border-t border-slate-200">
-                    <td className="p-3 text-lg font-bold">{p.number}</td>
-                    <td className="p-3">{p.name}</td>
-                    <td className="p-3">{ROLE_LABELS[p.role]}</td>
+                    <td className="p-2 text-lg font-bold sm:p-3">{p.number}</td>
+                    <td className="p-2 sm:p-3">{p.name}</td>
+                    <td className="p-2 sm:p-3">{ROLE_LABELS[p.role]}</td>
                     <td className="p-3">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
                         <Button
                           variant="secondary"
                           onClick={() => setEditingId(p.id)}

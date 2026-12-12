@@ -22,6 +22,7 @@ import { HelpTip } from './HelpTip';
 import { ZoneBars } from './ZoneBars';
 import { ExportButtons, FilterSelect, PrintHeader, Section } from './ReportControls';
 import { setOptions } from './setOptions';
+import { StatCards, type StatCol } from './StatCards';
 
 // Recharts pesa: la gráfica se carga solo al abrir Estadísticas.
 const ScoreChart = lazy(() => import('./ScoreChart').then((m) => ({ default: m.ScoreChart })));
@@ -33,6 +34,51 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const wonOf = (w: WonOf) => `${w.won}/${w.tot} (${formatPct(ratio(w.won, w.tot))})`;
 
 const ROTATION_OPTIONS = [1, 2, 3, 4, 5, 6].map((r) => ({ value: r, label: `P${r}` }));
+
+/** Encabezado de las tablas cortas: pequeño, en mayúsculas y gris. */
+const HEAD =
+  'border-b border-slate-200 text-[11px] font-semibold tracking-wide text-slate-500 uppercase';
+const ROW = 'border-b border-slate-100 text-center tabular-nums last:border-0';
+
+const SCORE = 'inline-block min-w-9 rounded-lg px-2 py-0.5';
+const WIN_US = `${SCORE} brand-gradient font-bold text-white`;
+const WIN_THEM = `${SCORE} bg-red-500 font-bold text-white`;
+
+/** Barra horizontal decorativa (el número va al lado, como texto). */
+function Bar({
+  share,
+  tone = 'brand',
+  align = 'left',
+}: {
+  share: number | null;
+  tone?: 'brand' | 'red' | 'teal';
+  align?: 'left' | 'right';
+}) {
+  const fill = { brand: 'brand-gradient', red: 'bg-red-400', teal: 'bg-brand-teal' }[tone];
+  const width = share === null ? 0 : Math.max(0, Math.min(1, share));
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100 ${
+        align === 'right' ? 'justify-end' : ''
+      }`}
+    >
+      {width > 0 && (
+        <span className={`h-full rounded-full ${fill}`} style={{ width: `${width * 100}%` }} />
+      )}
+    </span>
+  );
+}
+
+/** Celda "ganados/total (%)" con una barra fina debajo. */
+function WonCell({ w }: { w: WonOf }) {
+  return (
+    <td className="px-2 py-1.5">
+      <span className="block">{wonOf(w)}</span>
+      <Bar share={ratio(w.won, w.tot)} />
+    </td>
+  );
+}
 
 function Card({
   title,
@@ -145,6 +191,13 @@ const COLUMNS: Column[] = [
   },
 ];
 
+const CARD_COLS: StatCol[] = COLUMNS.map((c) => ({
+  group: c.group,
+  label: c.label,
+  text: c.text,
+  ...(c.eff ? { tone: c.value } : {}),
+}));
+
 const GROUPS = COLUMNS.reduce<{ group: string; span: number }[]>((acc, c) => {
   const last = acc[acc.length - 1];
   if (last && last.group === c.group) last.span++;
@@ -182,63 +235,100 @@ function PlayersTable({
   );
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm print:text-[10px]">
-        <thead>
-          <tr className="text-xs text-slate-500">
-            <th />
-            {GROUPS.map((g, i) => (
-              <th key={i} colSpan={g.span} className="border-b border-slate-200 px-1 font-semibold">
-                {g.group}
-              </th>
-            ))}
-          </tr>
-          <tr className="bg-slate-50 text-xs">
-            <th className="px-2 py-1 text-left">Jugador</th>
+    <>
+      <div className="flex flex-col gap-3 min-[1400px]:hidden print:hidden">
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          Ordenar por
+          <select
+            className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-2 sm:flex-none"
+            value={sort?.key ?? ''}
+            onChange={(e) =>
+              setSort(e.target.value === '' ? null : { key: e.target.value, desc: true })
+            }
+          >
+            <option value="">Plantilla</option>
             {COLUMNS.map((c) => (
-              <th
-                key={c.key}
-                className="px-1 py-1 whitespace-nowrap"
-                aria-sort={
-                  sort?.key === c.key ? (sort.desc ? 'descending' : 'ascending') : undefined
-                }
-              >
-                <button
-                  type="button"
-                  className="min-h-8 rounded px-1 hover:bg-slate-200 print:min-h-0"
-                  onClick={() => toggle(c.key)}
-                  aria-label={`Ordenar por ${c.group ? `${c.group} ` : ''}${c.label}`}
-                >
-                  {c.label}
-                  {sort?.key === c.key ? (sort.desc ? ' ▼' : ' ▲') : ''}
-                </button>
-                {c.formula && (
-                  <HelpTip formula={c.formula} label={`${c.group} ${c.label}`.trim()} />
-                )}
-              </th>
+              <option key={c.key} value={c.key}>
+                {`${c.group} ${c.label}`.trim()}
+              </option>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((l) => (
-            <tr key={l.playerId ?? 'unknown'} className="border-b border-slate-100">
-              <th scope="row" className="px-2 py-1.5 text-left font-medium whitespace-nowrap">
-                {playerName(match, l.playerId)}
-              </th>
-              {COLUMNS.map((c) => cell(c, l))}
+          </select>
+        </label>
+        <StatCards
+          collapsible
+          cols={CARD_COLS}
+          items={[
+            ...sorted.map((l) => ({
+              key: l.playerId ?? 'unknown',
+              title: playerName(match, l.playerId),
+              line: l,
+            })),
+            { key: 'team', title: 'Equipo', line: total, total: true },
+          ]}
+        />
+      </div>
+      <div className="hidden min-[1400px]:block print:block">
+        <table className="w-full text-sm print:text-[10px]">
+          <thead>
+            <tr className="text-xs text-slate-500">
+              <th />
+              {GROUPS.map((g, i) => (
+                <th
+                  key={i}
+                  colSpan={g.span}
+                  className="border-b border-slate-200 px-1 font-semibold"
+                >
+                  {g.group}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="bg-slate-100 font-bold">
-            <th scope="row" className="px-2 py-1.5 text-left">
-              Equipo
-            </th>
-            {COLUMNS.map((c) => cell(c, total))}
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+            <tr className="bg-slate-50 text-xs">
+              <th className="px-2 py-1 text-left">Jugador</th>
+              {COLUMNS.map((c) => (
+                <th
+                  key={c.key}
+                  className="px-1 py-1 whitespace-nowrap"
+                  aria-sort={
+                    sort?.key === c.key ? (sort.desc ? 'descending' : 'ascending') : undefined
+                  }
+                >
+                  <button
+                    type="button"
+                    className="min-h-8 rounded px-1 hover:bg-slate-200 print:min-h-0"
+                    onClick={() => toggle(c.key)}
+                    aria-label={`Ordenar por ${c.group ? `${c.group} ` : ''}${c.label}`}
+                  >
+                    {c.label}
+                    {sort?.key === c.key ? (sort.desc ? ' ▼' : ' ▲') : ''}
+                  </button>
+                  {c.formula && (
+                    <HelpTip formula={c.formula} label={`${c.group} ${c.label}`.trim()} />
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((l) => (
+              <tr key={l.playerId ?? 'unknown'} className="border-b border-slate-100">
+                <th scope="row" className="px-2 py-1.5 text-left font-medium whitespace-nowrap">
+                  {playerName(match, l.playerId)}
+                </th>
+                {COLUMNS.map((c) => cell(c, l))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="bg-slate-100 font-bold">
+              <th scope="row" className="px-2 py-1.5 text-left">
+                Equipo
+              </th>
+              {COLUMNS.map((c) => cell(c, total))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -246,9 +336,9 @@ function AttackTable({ rows }: { rows: { label: string; line: AttackLine }[] }) 
   return (
     <table className="w-full text-sm">
       <thead>
-        <tr className="bg-slate-50 text-xs">
+        <tr className={HEAD}>
           {['', 'Tot', 'Pts', 'Err', 'Bloq', 'Kill %', 'Ef'].map((h) => (
-            <th key={h} className="px-2 py-1 text-center first:text-left">
+            <th key={h} className="px-1.5 py-1.5 text-center whitespace-nowrap first:text-left">
               {h}
             </th>
           ))}
@@ -256,8 +346,8 @@ function AttackTable({ rows }: { rows: { label: string; line: AttackLine }[] }) 
       </thead>
       <tbody>
         {rows.map(({ label, line }) => (
-          <tr key={label} className="border-b border-slate-100 text-center tabular-nums">
-            <th scope="row" className="px-2 py-1.5 text-left font-medium">
+          <tr key={label} className={ROW}>
+            <th scope="row" className="px-1.5 py-2 text-left font-medium">
               {label}
             </th>
             <td>{line.tot}</td>
@@ -265,7 +355,7 @@ function AttackTable({ rows }: { rows: { label: string; line: AttackLine }[] }) 
             <td>{line.err}</td>
             <td>{line.blocked}</td>
             <td>{formatPct(line.kill)}</td>
-            <td className={effClass(line.eff)}>{formatEff(line.eff)}</td>
+            <td className={`font-semibold ${effClass(line.eff)}`}>{formatEff(line.eff)}</td>
           </tr>
         ))}
       </tbody>
@@ -327,6 +417,11 @@ export function Report({
   const filterText = `${setNumber === null ? 'Todos los sets' : `Set ${setNumber}`}${
     rotation === null ? '' : ` · Rotación P${rotation}`
   }`;
+  const originMax = Math.max(
+    1,
+    ...Object.values(data.origin.us),
+    ...Object.values(data.origin.them),
+  );
   const qualities: ReceptionQuality[] = ['good', 'regular', 'bad'];
   if (data.reception.none.tot > 0) qualities.push('none');
 
@@ -335,7 +430,7 @@ export function Report({
       <PrintHeader match={match} title="Estadísticas" filters={filterText} />
       {!embedded && (
         <div className="flex flex-wrap items-center gap-3 print:hidden">
-          <div className="mr-auto">
+          <div className="w-full sm:mr-auto sm:w-auto">
             <PageTitle>Estadísticas</PageTitle>
             <p className="-mt-3 text-slate-600">
               {teamName(match)} vs {match.opponentName} · {match.date}
@@ -394,47 +489,47 @@ export function Report({
         <Section title="Marcador por set">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 text-xs">
-                <th className="px-2 py-1 text-left">Set</th>
-                <th className="px-2 py-1">{teamName(match)}</th>
-                <th className="px-2 py-1">{match.opponentName}</th>
+              <tr className={HEAD}>
+                <th className="px-2 py-1.5 text-left">Set</th>
+                <th className="px-2 py-1.5">{teamName(match)}</th>
+                <th className="px-2 py-1.5">{match.opponentName}</th>
               </tr>
             </thead>
             <tbody>
               {sets.map((s) => (
-                <tr
-                  key={s.setNumber}
-                  className="border-b border-slate-100 text-center tabular-nums"
-                >
-                  <th scope="row" className="px-2 py-1.5 text-left font-medium">
+                <tr key={s.setNumber} className={ROW}>
+                  <th scope="row" className="px-2 py-2 text-left font-medium">
                     Set {s.setNumber}
                     {s.winner === null ? ' (en juego)' : ''}
                   </th>
-                  <td className={s.winner === 'us' ? 'font-bold' : ''}>{s.us}</td>
-                  <td className={s.winner === 'them' ? 'font-bold' : ''}>{s.them}</td>
+                  <td>
+                    <span className={s.winner === 'us' ? WIN_US : SCORE}>{s.us}</span>
+                  </td>
+                  <td>
+                    <span className={s.winner === 'them' ? WIN_THEM : SCORE}>{s.them}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-            <div>
-              <dt className="flex items-center text-slate-500">
-                Sideout
-                <HelpTip formula="sideout" label="Sideout" />
-              </dt>
-              <dd className="font-bold tabular-nums" data-testid="sideout">
-                {wonOf(data.sb.sideout)}
-              </dd>
-            </div>
-            <div>
-              <dt className="flex items-center text-slate-500">
-                Break point
-                <HelpTip formula="break" label="Break point" />
-              </dt>
-              <dd className="font-bold tabular-nums" data-testid="break">
-                {wonOf(data.sb.break)}
-              </dd>
-            </div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+            {(
+              [
+                ['Sideout', 'sideout', data.sb.sideout],
+                ['Break point', 'break', data.sb.break],
+              ] as const
+            ).map(([label, key, w]) => (
+              <div key={key} className="rounded-xl bg-brand-mist p-3">
+                <dt className="flex items-center text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                  {label}
+                  <HelpTip formula={key} label={label} />
+                </dt>
+                <dd className="mt-1 mb-2 font-bold text-brand-ink tabular-nums" data-testid={key}>
+                  {wonOf(w)}
+                </dd>
+                <Bar share={ratio(w.won, w.tot)} tone={key === 'sideout' ? 'teal' : 'brand'} />
+              </div>
+            ))}
           </dl>
         </Section>
 
@@ -442,27 +537,37 @@ export function Report({
           title="Origen de los puntos"
           help={<HelpTip formula="origin" label="Origen de los puntos" />}
         >
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead>
-              <tr className="bg-slate-50 text-xs">
-                <th className="px-2 py-1 text-left">Tipo</th>
-                <th className="px-2 py-1">{teamName(match)}</th>
-                <th className="px-2 py-1">{match.opponentName}</th>
+              <tr className={HEAD}>
+                <th className="w-[34%] px-2 py-1.5 text-left">Tipo</th>
+                <th className="px-2 py-1.5 text-right">{teamName(match)}</th>
+                <th className="px-2 py-1.5 text-left">{match.opponentName}</th>
               </tr>
             </thead>
             <tbody>
               {ORIGIN_ORDER.filter(
                 (t) => data.origin.us[t] !== undefined || data.origin.them[t] !== undefined,
               ).map((t) => (
-                <tr key={t} className="border-b border-slate-100 text-center tabular-nums">
+                <tr key={t} className={ROW}>
                   <th
                     scope="row"
                     className="px-2 py-1.5 text-left font-medium first-letter:uppercase"
                   >
                     {POINT_TYPE_LABELS[t]}
                   </th>
-                  <td>{data.origin.us[t] ?? 0}</td>
-                  <td>{data.origin.them[t] ?? 0}</td>
+                  <td className="py-1.5 pr-2">
+                    <span className="flex items-center gap-2">
+                      <Bar share={(data.origin.us[t] ?? 0) / originMax} align="right" />
+                      <span className="w-6 text-right">{data.origin.us[t] ?? 0}</span>
+                    </span>
+                  </td>
+                  <td className="border-l border-slate-200 py-1.5 pl-2">
+                    <span className="flex items-center gap-2">
+                      <span className="w-6 text-left">{data.origin.them[t] ?? 0}</span>
+                      <Bar share={(data.origin.them[t] ?? 0) / originMax} tone="red" />
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -476,9 +581,9 @@ export function Report({
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-slate-50 text-xs">
-                    <th className="px-2 py-1 text-left">Sacador</th>
-                    <th className="px-2 py-1">
+                  <tr className={HEAD}>
+                    <th className="px-2 py-1.5 text-left">Sacador</th>
+                    <th className="px-2 py-1.5">
                       Break
                       <HelpTip formula="break" label="Break por sacador" />
                     </th>
@@ -486,14 +591,11 @@ export function Report({
                 </thead>
                 <tbody>
                   {data.sb.byServer.map((r) => (
-                    <tr
-                      key={r.server ?? 'unknown'}
-                      className="border-b border-slate-100 text-center tabular-nums"
-                    >
+                    <tr key={r.server ?? 'unknown'} className={ROW}>
                       <th scope="row" className="px-2 py-1.5 text-left font-medium">
                         {playerName(match, r.server)}
                       </th>
-                      <td>{wonOf(r)}</td>
+                      <WonCell w={r} />
                     </tr>
                   ))}
                 </tbody>
@@ -508,23 +610,20 @@ export function Report({
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-slate-50 text-xs">
-                    <th className="px-2 py-1 text-left">Rot.</th>
-                    <th className="px-2 py-1">Sideout</th>
-                    <th className="px-2 py-1">Break</th>
+                  <tr className={HEAD}>
+                    <th className="px-2 py-1.5 text-left">Rot.</th>
+                    <th className="px-2 py-1.5">Sideout</th>
+                    <th className="px-2 py-1.5">Break</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.sb.byRotation.map((r) => (
-                    <tr
-                      key={r.rotation}
-                      className="border-b border-slate-100 text-center tabular-nums"
-                    >
+                    <tr key={r.rotation} className={ROW}>
                       <th scope="row" className="px-2 py-1.5 text-left font-medium">
                         P{r.rotation}
                       </th>
-                      <td>{wonOf(r.sideout)}</td>
-                      <td>{wonOf(r.break)}</td>
+                      <WonCell w={r.sideout} />
+                      <WonCell w={r.break} />
                     </tr>
                   ))}
                 </tbody>
@@ -571,10 +670,14 @@ export function Report({
         title="Evolución del marcador"
         help={<HelpTip formula="progression" label="Evolución" />}
       >
-        <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
+        <div
+          className={`grid gap-4 md:grid-cols-2 print:grid-cols-2 ${
+            chartSets.length >= 3 ? 'xl:grid-cols-3' : ''
+          }`}
+        >
           {chartSets.map((s) => (
-            <figure key={s.setNumber}>
-              <figcaption className="text-sm font-semibold text-slate-600">
+            <figure key={s.setNumber} className="rounded-xl bg-brand-mist/60 p-3">
+              <figcaption className="mb-1 text-sm font-semibold text-brand-ink">
                 Set {s.setNumber}: {s.us}–{s.them}
               </figcaption>
               <Suspense fallback={<div className="h-[200px]" aria-hidden="true" />}>

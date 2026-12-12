@@ -87,7 +87,10 @@ test('piso: plantilla → partido de 3 sets → estadísticas y PDF', async ({ p
   }
   await page.getByRole('link', { name: 'Jugadores' }).click();
   await expect(page.getByRole('heading', { name: 'Jugadores', level: 1 })).toBeVisible();
-  await expect(page.getByRole('rowheader', { name: 'Partido' })).toBeVisible();
+  // Tabla en pantallas anchas; tarjetas (sin scroll horizontal) en las angostas.
+  await expect(
+    page.getByText('Partido', { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Estadísticas' }).click();
 
   // El partido sobrevive a una recarga.
