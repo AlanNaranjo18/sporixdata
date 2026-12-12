@@ -272,7 +272,6 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
   const [opponentMenu, setOpponentMenu] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
-  const [askZones, setAskZones] = useState(false);
   const [zoneStep, setZoneStep] = useState<ZoneStep | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -296,9 +295,12 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
       evaluation,
       ...(selection.kind && { kind: selection.kind }),
     });
-    if (askZones && (selection.skill === 'S' || selection.skill === 'A')) {
-      setZoneStep({ eventId: saved.id, step: 'start' });
-    }
+    // Zonas siempre activas en saque y ataque: alimentan los mapas de calor.
+    setZoneStep(
+      selection.skill === 'S' || selection.skill === 'A'
+        ? { eventId: saved.id, step: 'start' }
+        : null,
+    );
   };
 
   const zoneEvent = zoneStep ? match.events.find((e) => e.id === zoneStep.eventId) : undefined;
@@ -557,14 +559,6 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
                 : parsed.error}
           </span>
         </form>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={askZones}
-            onChange={(e) => setAskZones(e.target.checked)}
-          />
-          Pedir zonas (saque y ataque)
-        </label>
       </div>
     </>
   );

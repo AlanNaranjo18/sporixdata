@@ -18,7 +18,7 @@ export function MatchTabs() {
           key={to}
           to={to}
           className={({ isActive }) =>
-            `flex min-h-11 items-center rounded-lg px-4 font-semibold ${
+            `${to === ROUTES.scouting ? 'phone-portrait:hidden' : ''} flex min-h-11 items-center rounded-lg px-4 font-semibold ${
               isActive
                 ? 'bg-white/10 text-white shadow-[inset_0_-3px_0_var(--color-brand-teal)]'
                 : 'text-slate-300 hover:text-white'

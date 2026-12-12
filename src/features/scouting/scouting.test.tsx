@@ -54,6 +54,12 @@ const skillButton = (s: Skill) =>
     name: SKILL_LABELS[s],
   });
 
+/** Las zonas se piden siempre tras saque y ataque; aquí se omiten (no cuentan como toques del registro). */
+async function skipZones(user: UserEvent) {
+  for (let i = 0; i < 2 && screen.queryByRole('button', { name: 'Omitir' }); i++)
+    await user.click(screen.getByRole('button', { name: 'Omitir' }));
+}
+
 /** Registra una acción tocando solo lo necesario; devuelve el número de toques. */
 async function tap(
   user: UserEvent,
@@ -61,6 +67,7 @@ async function tap(
   playerId: string,
   evaluation: Evaluation,
 ): Promise<number> {
+  await skipZones(user);
   let taps = 0;
   if (playerButton(playerId).getAttribute('aria-pressed') !== 'true') {
     await user.click(playerButton(playerId));
@@ -253,7 +260,7 @@ describe('Registro desde la interfaz', () => {
     const user = userEvent.setup();
     renderScouting();
     await user.click(screen.getByRole('button', { name: 'Jugador desconocido' }));
-    await user.click(screen.getByRole('button', { name: 'M · Salto flotado' }));
+    await user.click(screen.getByRole('button', { name: 'Salto flotado' }));
     await user.click(evalButton('+'));
     expect(state()?.actions[0]?.event).toMatchObject({ playerId: null, skill: 'S', kind: 'M' });
   });
@@ -268,11 +275,10 @@ describe('Registro desde la interfaz', () => {
     expect(evalButton('#')).toHaveAccessibleName('# Perfecto');
   });
 
-  it('pedir zonas: inicio en nuestra cancha y fin en la rival', async () => {
+  it('zonas siempre activas: inicio en nuestra cancha y fin en la rival', async () => {
     startMatch('us');
     const user = userEvent.setup();
     renderScouting();
-    await user.click(screen.getByLabelText('Pedir zonas (saque y ataque)'));
     await user.click(evalButton('+'));
     await user.click(screen.getByRole('button', { name: 'Zona 1 (nuestra cancha)' }));
     await user.click(screen.getByRole('button', { name: 'Zona 6 (cancha rival)' }));
@@ -282,6 +288,13 @@ describe('Registro desde la interfaz', () => {
     await user.click(screen.getByRole('button', { name: 'Omitir' }));
     await user.click(screen.getByRole('button', { name: 'Omitir' }));
     expect(state()?.actions[1]?.event.startZone).toBeUndefined();
+    // Otro fundamento cancela la zona pendiente del saque.
+    await tap(user, 'S', 'n1', '+');
+    expect(screen.getByText('Toca la zona de inicio en nuestra cancha')).toBeInTheDocument();
+    await user.click(skillButton('D'));
+    await user.click(evalButton('+'));
+    expect(state()?.actions[3]?.event.skill).toBe('D');
+    expect(screen.queryByText('Toca la zona de inicio en nuestra cancha')).not.toBeInTheDocument();
   });
 
   it('editar y borrar un evento desde el panel', async () => {
@@ -364,6 +377,7 @@ describe('Registro desde la interfaz', () => {
     const user = userEvent.setup();
     renderScouting();
     await tap(user, 'S', 'n2', '+');
+    await skipZones(user);
     expect(screen.getByRole('status', { name: '' })).toBeDefined();
     expect(screen.getByText(/Saque de un jugador que no es el sacador/)).toBeInTheDocument();
 

@@ -35,11 +35,15 @@ export function Layout() {
     ROUTES.pdf,
   ];
   const inMatch = hasMatch && matchRoutes.includes(pathname);
+  // Celular: en horizontal el registro ocupa toda la pantalla (sin barra, para no tocar otra
+  // pestaña sin querer); en vertical el registro se reemplaza por un aviso para girar el teléfono.
+  const scouting = pathname === ROUTES.scouting;
 
   return (
     <div className="min-h-dvh bg-brand-mist text-slate-900 print:bg-white">
-      <RotateNotice />
-      <header className="relative flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white shadow-lg shadow-brand-navy/20 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:brand-gradient short:py-0.5 print:hidden">
+      <header
+        className={`${scouting ? 'short:hidden' : ''} relative flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white shadow-lg shadow-brand-navy/20 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:brand-gradient short:py-0.5 print:hidden`}
+      >
         {pathname !== ROUTES.home && (
           <button
             type="button"
@@ -66,7 +70,16 @@ export function Layout() {
         {matchLoadError && <Notice onDismiss={dismissMatchError}>{matchLoadError}</Notice>}
         {rosterLoadError && <Notice onDismiss={dismissRosterError}>{rosterLoadError}</Notice>}
         {(matchSaveFailed || rosterSaveFailed) && <Notice>{SAVE_FAILED}</Notice>}
-        <Outlet />
+        {scouting ? (
+          <>
+            <RotateNotice />
+            <div className="phone-portrait:hidden">
+              <Outlet />
+            </div>
+          </>
+        ) : (
+          <Outlet />
+        )}
       </main>
     </div>
   );

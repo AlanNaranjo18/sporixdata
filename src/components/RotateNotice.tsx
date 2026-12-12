@@ -1,15 +1,21 @@
-/** Aviso a pantalla completa en celular vertical: SporixData se usa en horizontal (docs/03). */
+/**
+ * Registro en celular vertical (docs/03): el registro solo se usa en horizontal; en vertical se ven
+ * las demás pantallas del partido.
+ */
 export function RotateNotice() {
   return (
     <div
       data-testid="rotate-notice"
-      className="fixed inset-0 z-[100] hidden flex-col items-center justify-center gap-4 bg-brand-navy p-8 text-center text-white phone-portrait:flex print:hidden!"
+      className="hidden flex-col items-center justify-center gap-3 rounded-2xl bg-brand-navy p-8 text-center text-white phone-portrait:flex print:hidden!"
     >
       <span className="text-6xl" aria-hidden="true">
         ⟳
       </span>
-      <p className="text-2xl font-bold">Gira el teléfono</p>
-      <p className="text-slate-300">SporixData se usa en horizontal.</p>
+      <p className="text-2xl font-bold">Gira el teléfono para registrar</p>
+      <p className="text-slate-300">
+        El registro se usa en horizontal. En vertical puedes ver Estadísticas, Mapas, Jugadores y
+        PDF.
+      </p>
     </div>
   );
 }

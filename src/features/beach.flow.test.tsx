@@ -54,7 +54,14 @@ async function createBeachMatch(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: 'Crear partido' }));
 }
 
+/** Las zonas se piden siempre tras saque y ataque; aquí se omiten (no cuentan como toques del registro). */
+async function skipZones(user: UserEvent) {
+  for (let i = 0; i < 2 && screen.queryByRole('button', { name: 'Omitir' }); i++)
+    await user.click(screen.getByRole('button', { name: 'Omitir' }));
+}
+
 async function tap(user: UserEvent, skill: Skill, player: string, e: Evaluation) {
+  await skipZones(user);
   const chip = screen.getByRole('button', { name: new RegExp(`^${player}`) });
   if (chip.getAttribute('aria-pressed') !== 'true') await user.click(chip);
   const skills = within(screen.getByRole('group', { name: 'Fundamento' }));

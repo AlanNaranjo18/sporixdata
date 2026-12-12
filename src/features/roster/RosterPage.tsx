@@ -137,70 +137,72 @@ export function RosterPage() {
       {players.length === 0 ? (
         <p className="text-slate-600">Todavía no hay jugadores.</p>
       ) : (
-        <table className="w-full border-collapse overflow-hidden card">
-          <caption className="sr-only">Jugadores de la plantilla</caption>
-          <thead className="bg-slate-100 text-left text-sm">
-            <tr>
-              <th scope="col" className="p-3">
-                Número
-              </th>
-              <th scope="col" className="p-3">
-                Nombre
-              </th>
-              <th scope="col" className="p-3">
-                Rol
-              </th>
-              <th scope="col" className="p-3">
-                <span className="sr-only">Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {players.map((p) =>
-              editingId === p.id ? (
-                <tr key={p.id} className="border-t border-slate-200">
-                  <td colSpan={4} className="p-3">
-                    <PlayerForm
-                      idPrefix={`edit-${p.id}`}
-                      initial={toValues(p)}
-                      submitLabel="Guardar"
-                      onSubmit={(draft) => {
-                        const errors = updatePlayer(p.id, draft);
-                        if (Object.keys(errors).length === 0) setEditingId(null);
-                        return errors;
-                      }}
-                      onCancel={() => setEditingId(null)}
-                    />
-                  </td>
-                </tr>
-              ) : (
-                <tr key={p.id} className="border-t border-slate-200">
-                  <td className="p-3 text-lg font-bold">{p.number}</td>
-                  <td className="p-3">{p.name}</td>
-                  <td className="p-3">{ROLE_LABELS[p.role]}</td>
-                  <td className="p-3">
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        variant="secondary"
-                        onClick={() => setEditingId(p.id)}
-                        aria-label={`Editar a ${p.name}`}
-                      >
-                        Editar
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        onClick={() => setDeleting(p)}
-                        aria-label={`Quitar a ${p.name}`}
-                      >
-                        Quitar
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ),
-            )}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto card">
+          <table className="w-full border-collapse">
+            <caption className="sr-only">Jugadores de la plantilla</caption>
+            <thead className="bg-slate-100 text-left text-sm">
+              <tr>
+                <th scope="col" className="p-3">
+                  Número
+                </th>
+                <th scope="col" className="p-3">
+                  Nombre
+                </th>
+                <th scope="col" className="p-3">
+                  Rol
+                </th>
+                <th scope="col" className="p-3">
+                  <span className="sr-only">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {players.map((p) =>
+                editingId === p.id ? (
+                  <tr key={p.id} className="border-t border-slate-200">
+                    <td colSpan={4} className="p-3">
+                      <PlayerForm
+                        idPrefix={`edit-${p.id}`}
+                        initial={toValues(p)}
+                        submitLabel="Guardar"
+                        onSubmit={(draft) => {
+                          const errors = updatePlayer(p.id, draft);
+                          if (Object.keys(errors).length === 0) setEditingId(null);
+                          return errors;
+                        }}
+                        onCancel={() => setEditingId(null)}
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={p.id} className="border-t border-slate-200">
+                    <td className="p-3 text-lg font-bold">{p.number}</td>
+                    <td className="p-3">{p.name}</td>
+                    <td className="p-3">{ROLE_LABELS[p.role]}</td>
+                    <td className="p-3">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="secondary"
+                          onClick={() => setEditingId(p.id)}
+                          aria-label={`Editar a ${p.name}`}
+                        >
+                          Editar
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          onClick={() => setDeleting(p)}
+                          aria-label={`Quitar a ${p.name}`}
+                        >
+                          Quitar
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <ConfirmDialog

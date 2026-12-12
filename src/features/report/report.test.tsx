@@ -241,13 +241,13 @@ describe('Mapas', () => {
     expect(screen.getByRole('img', { name: /zona 5: 1, zona 6: 1/ })).toBeInTheDocument();
   });
 
-  it('sin zonas sugiere activar "Pedir zonas"; sin partido avisa', async () => {
+  it('sin zonas sugiere marcarlas; sin partido avisa', async () => {
     seed([act('S', 'n1', '+')]);
     const user = userEvent.setup();
     const view = renderAt(ROUTES.maps);
     await user.selectOptions(screen.getByLabelText(/Fundamento/), 'Saque');
     expect(
-      screen.getByText('Para ver el mapa, activa "Pedir zonas" en el registro.'),
+      screen.getByText(/Para ver el mapa, marca las zonas/),
     ).toBeInTheDocument();
     view.unmount();
     useMatchStore.getState().discardMatch();

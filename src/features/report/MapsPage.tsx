@@ -109,7 +109,7 @@ export function Maps({
           </p>
           {map.total > 0 && map.withoutZone === map.total && (
             <p className="mt-1 text-sm text-slate-500">
-              Para ver el mapa, activa "Pedir zonas" en el registro.
+              Para ver el mapa, marca las zonas después de cada saque o ataque (o agrégalas desde el editor de eventos).
             </p>
           )}
         </Section>

@@ -263,7 +263,7 @@ export function PlayerPerformanceView({ state, player }: { state: MatchState; pl
   return (
     <div className="flex flex-col gap-4 print:gap-2">
       <PlayerHero player={player} line={perf.match} finished={state.finished} />
-      <div className="grid gap-4 lg:grid-cols-[18rem_1fr] print:grid-cols-[10rem_1fr] print:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] print:grid-cols-[10rem_1fr] print:gap-2">
         <Section title="Puntos y errores por set">
           {perf.bySet.length === 0 ? (
             <p className="text-sm text-slate-500">Todavía no empezó ningún set.</p>

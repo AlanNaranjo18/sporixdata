@@ -30,7 +30,7 @@ veces basta con tocar la evaluación. Los botones que no aplican al fundamento q
 
 | Código | Fundamento | Tipos |
 | --- | --- | --- |
-| S | Saque | Q salto potencia · M salto flotado · H flotado parado |
+| S | Saque | Tipo (opcional): Potencia (Q) · Salto flotado (M) · Parado (H) |
 | R | Recepción | — |
 | E | Armado | — |
 | A | Ataque | H alta · M media · Q rápida · T tensa · O otra |
@@ -52,7 +52,7 @@ Dan punto a nuestro favor `S#`, `A#` y `B#`. Dan punto al rival cualquier `=` y 
 **Del rival** solo se anota cómo ganó o perdió el punto. "Error rival" es punto nuestro. "Punto rival" es punto suyo, y
 con la flecha ▾ eliges si fue de ataque, saque, bloqueo u otro.
 
-**Zonas (opcional):** activa "Pedir zonas". Después de un saque o un ataque, toca dónde salió el balón en nuestra
+**Zonas:** después de cada saque o ataque la app las pide sola. Toca dónde salió el balón en nuestra
 cancha y dónde cayó en la del rival. "Omitir" salta el paso.
 
 ## Código rápido (teclado)
@@ -114,7 +114,8 @@ Zonas vistas desde nuestro fondo, con la red arriba:
   - Tabla de jugadores, que se ordena tocando cada columna.
   - Ataque por fase y según la recepción, distribución del armador y evolución del marcador.
   - Filtros por set y por rotación. Cada "?" muestra la fórmula del indicador.
-- **Mapas:** dónde cayeron los saques o ataques y sus trayectorias, por set y por jugador.
+- **Mapas:** dónde cayeron los saques o ataques y sus trayectorias, por set y por jugador. En el celular, gira el
+  teléfono a horizontal para ver el mapa más grande.
 - **PDF:** en la pestaña "PDF" (o con "⬇ Descargar PDF" desde Estadísticas y Mapas) elige qué incluir
   (estadísticas, mapa de ataque, mapa de saque) y el set, y toca "Descargar PDF". En la computadora el archivo se descarga solo; en el celular se abre
   el menú Compartir: elige "Guardar en Archivos" o envíalo por WhatsApp o correo. Sale en A4 horizontal, con el logo

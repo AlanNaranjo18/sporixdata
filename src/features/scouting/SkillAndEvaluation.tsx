@@ -2,8 +2,8 @@ import {
   ALLOWED_EVALS,
   EVALUATIONS,
   EVALUATION_LABELS,
+  KIND_BUTTON_LABELS,
   KINDS_BY_SKILL,
-  KIND_LABELS,
   SKILLS,
   SKILL_LABELS,
 } from '@/domain/constants';
@@ -49,22 +49,27 @@ export function SkillBar({ skill, kind, onSkill, onKind }: SkillBarProps) {
         ))}
       </div>
       {kinds.length > 0 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo (opcional)">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={`Tipo de ${SKILL_LABELS[skill].toLowerCase()} (opcional)`}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            Tipo
+          </span>
           {kinds.map((k) => (
             <button
               key={k}
               type="button"
               aria-pressed={k === kind}
               onClick={() => onKind(k === kind ? undefined : k)}
-              aria-label={`${k} · ${KIND_LABELS[skill][k]}`}
-              className={`min-h-11 rounded-full border px-3 text-sm short:min-w-12 ${
+              className={`min-h-11 rounded-full border px-3 text-sm short:px-2.5 short:text-xs ${
                 k === kind
                   ? 'border-brand-sky bg-brand-sky/10 font-semibold text-brand-blue'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-brand-sky'
               }`}
             >
-              {k}
-              <span className="short:hidden"> · {KIND_LABELS[skill][k]}</span>
+              {KIND_BUTTON_LABELS[skill][k]}
             </button>
           ))}
         </div>

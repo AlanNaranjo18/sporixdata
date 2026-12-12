@@ -241,3 +241,10 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 
 **Pendientes**
 - Ninguno de la fase. Para el futuro, ver "Después del MVP" en `docs/04`.
+
+## Ajustes tras el primer partido real (2026-12-12)
+
+- Los botones de tipo de saque y de ataque muestran palabras cortas en vez de las letras Q, M, H, T, O (saque: Potencia, Salto flotado, Parado; ataque: Alta, Media, Rápida, Tensa, Otra). El código rápido sigue usando las letras.
+- Las zonas se piden siempre después de un saque o un ataque (se quitó el interruptor "Pedir zonas"): sin zonas el mapa de calor quedaba vacío. "Omitir" salta el paso y registrar otra acción cancela la zona pendiente.
+- Celular en horizontal: el registro ocupa toda la pantalla, sin la barra superior. Celular en vertical: se ven todas las pantallas menos el registro, que muestra "Gira el teléfono para registrar".
+- Las tablas de Jugadores y Plantilla ya no se salen del ancho en celular vertical.

@@ -4,8 +4,8 @@ Objetivo: **registrar una acción con 3 toques como máximo**, y casi siempre co
 Dispositivo de referencia: tablet en horizontal (1280 × 800, mínimo 1024 × 768). Debe poder usarse en portátil con teclado y en
 celular **solo en horizontal** (referencia 844 × 390; decisión del usuario del 2026-12-09).
 
-- **Celular en vertical:** la app no se usa así. Si el ancho es menor de 768 px y la pantalla está en vertical, se muestra un aviso a pantalla completa: "Gira el teléfono. SporixData se usa en horizontal". Sin PWA no se puede bloquear la orientación.
-- **Celular en horizontal (poca altura, ≤ 520 px):** el registro usa un diseño compacto. La cancha va a la izquierda; a la derecha, los fundamentos, la evaluación, los botones del rival y los controles, todo con objetivos de 48 px. El panel de eventos y el código rápido se abren con el botón "Eventos".
+- **Celular en vertical** (ancho menor de 768 px): se ven todas las pantallas **menos el registro** (decisión del usuario del 2026-12-12). La pestaña "Registro" se oculta y, si se abre el registro, en su lugar sale el aviso "Gira el teléfono para registrar". Sin PWA no se puede bloquear la orientación.
+- **Celular en horizontal (poca altura, ≤ 520 px):** en el registro se oculta la barra superior (logo, "Volver" y pestañas), para que solo se vea el registro y no se toque otra pantalla sin querer; para ir a otra pantalla se gira el teléfono a vertical. El registro usa un diseño compacto. La cancha va a la izquierda; a la derecha, los fundamentos, la evaluación, los botones del rival y los controles, todo con objetivos de 48 px. El panel de eventos y el código rápido se abren con el botón "Eventos".
 Logo de SporixData en la barra superior de todas las pantallas.
 
 **Referencias visuales** (aprobadas por el usuario el 2026-12-08; las imágenes no se incluyen en el repositorio):
@@ -77,7 +77,7 @@ Basada en la referencia visual `registro-en-vivo.png` (ver arriba).
 1. **Jugador**: tocarlo en la cancha (si la sugerencia ya lo preseleccionó, este paso se salta).
 2. **Fundamento**: viene preseleccionado; se cambia con un toque.
 3. **Evaluación**: al tocarla, la acción **se guarda de inmediato**.
-4. **Zonas** (solo si el interruptor "Pedir zonas" está activo): se toca la zona de inicio en nuestra cancha y luego la de fin en la cancha rival, con "Omitir". También se pueden agregar después desde el editor.
+4. **Zonas** (siempre en saque y ataque, para que los mapas de calor tengan datos): se toca la zona de inicio en nuestra cancha y luego la de fin en la cancha rival, con "Omitir". También se pueden agregar después desde el editor.
 
 Si se toca la evaluación sin jugador, se usa el preseleccionado; si no hay, el jugador desconocido.
 

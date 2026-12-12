@@ -46,6 +46,12 @@ export const KIND_LABELS: Record<Skill, Partial<Record<Kind, string>>> = {
   F: {},
 };
 
+/** Etiquetas cortas de los botones de tipo en la pantalla de registro. */
+export const KIND_BUTTON_LABELS: Record<Skill, Partial<Record<Kind, string>>> = {
+  ...KIND_LABELS,
+  S: { Q: 'Potencia', M: 'Salto flotado', H: 'Parado' },
+};
+
 /** Etiquetas de los botones de evaluación (docs/01 §3). */
 export const EVALUATION_LABELS: Record<Skill, Partial<Record<Evaluation, string>>> = {
   S: { '#': 'Ace', '+': 'Positivo', '!': 'Neutro', '-': 'Negativo', '/': 'Devuelta', '=': 'Error' },
