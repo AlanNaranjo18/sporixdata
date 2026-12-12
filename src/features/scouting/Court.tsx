@@ -1,4 +1,5 @@
-import type { Match, MatchState, Zone } from '@/domain/types';
+import type { Match, MatchState, Modality, Zone } from '@/domain/types';
+import { COURT_PALETTES } from '@/lib/courtColors';
 import { OUR_ZONES, POSITION_CELLS, THEIR_ZONES } from './courtGeometry';
 import { playerName, teamName } from './labels';
 
@@ -29,22 +30,35 @@ function Half({
   label,
   pick,
   names = {},
+  modality,
 }: {
+  modality: Modality;
   zones: Zone[][];
   label: string;
   pick: ((z: Zone) => void) | null;
   names?: Partial<Record<Zone, string>> | undefined;
 }) {
+  const palette = COURT_PALETTES[modality];
+  // Zonas 2, 3 y 4 (junto a la red): un tono más oscuro.
+  const surface = (zone: Zone) => ({
+    backgroundColor: zone >= 2 && zone <= 4 ? palette.front : palette.court,
+    ...(palette.grain
+      ? {
+          backgroundImage: `repeating-linear-gradient(0deg, ${palette.grain} 0 1px, transparent 1px 14px)`,
+        }
+      : {}),
+  });
   return (
     <div className="grid h-full grid-cols-3 grid-rows-3" aria-label={label} role="group">
-      {zones.flat().map((zone, i) =>
+      {zones.flat().map((zone) =>
         pick ? (
           <button
             key={zone}
             type="button"
             onClick={() => pick(zone)}
+            style={surface(zone)}
             aria-label={`Zona ${zone} (${label})${names[zone] ? `, ${names[zone]}` : ''}`}
-            className="relative flex flex-col items-center justify-center border border-dashed border-brand-ink/20 bg-brand-sky/15 text-2xl leading-none font-bold text-brand-blue transition hover:bg-brand-sky/35"
+            className="relative flex flex-col items-center justify-center border border-dashed border-brand-ink/25 text-2xl leading-none font-bold text-brand-blue shadow-[inset_0_0_0_999px_rgb(10_166_220/0.18)] transition hover:shadow-[inset_0_0_0_999px_rgb(10_166_220/0.38)]"
           >
             {zone}
             {names[zone] && (
@@ -56,11 +70,13 @@ function Half({
         ) : (
           <div
             key={zone}
-            className={`relative border border-dashed border-brand-ink/15 ${
-              Math.floor(i / 3) === 1 ? 'bg-[#f1f6fb]' : 'bg-[#dde7f1]'
-            }`}
+            className="relative border border-dashed border-white/40"
+            style={surface(zone)}
           >
-            <span className="absolute top-1 left-1.5 text-[11px] font-semibold text-slate-500">
+            <span
+              className="absolute top-1 left-1.5 text-[11px] font-semibold"
+              style={{ color: palette.zoneText }}
+            >
               {zone}
             </span>
           </div>
@@ -82,10 +98,11 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
         <span>{teamName(match).toUpperCase()}</span>
         <span>{match.opponentName.toUpperCase() || 'RIVAL'}</span>
       </div>
-      <div className="relative aspect-[2/1] w-full rounded-[3px] bg-[#dde7f1] shadow-[0_0_0_2px_var(--color-brand-ink)]">
+      <div className="relative aspect-[2/1] w-full rounded-[3px] shadow-[0_0_0_3px_#fff,0_0_0_5px_var(--color-brand-ink)]">
         <div className="grid h-full grid-cols-2">
           <div>
             <Half
+              modality={match.modality}
               zones={OUR_ZONES}
               label="nuestra cancha"
               pick={zonePick?.court === 'ours' ? zonePick.onPick : null}
@@ -93,6 +110,7 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
           </div>
           <div>
             <Half
+              modality={match.modality}
               zones={THEIR_ZONES}
               label="cancha rival"
               pick={zonePick?.court === 'theirs' ? zonePick.onPick : null}

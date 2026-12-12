@@ -9,18 +9,18 @@ const indoor = buildIndoorMatch(e10Events());
 const indoorState = replay(indoor);
 
 describe('PDF del reporte', () => {
-  it('estadísticas (2 páginas + evolución), tres mapas y una página por jugador con acciones', async () => {
+  it('portada, estadísticas (2 páginas + evolución), tres mapas y una página por jugador con acciones', async () => {
     const doc = await buildReportDoc(indoor, indoorState, {
       parts: ['stats', 'attack', 'serve', 'rival', 'players'],
       setNumber: null,
     });
     const withActions = new Set(indoorState.actions.map((a) => a.event.playerId)).size;
-    expect(doc.getNumberOfPages()).toBe(3 + 3 + withActions);
+    expect(doc.getNumberOfPages()).toBe(1 + 3 + 3 + withActions);
   });
 
-  it('solo las secciones elegidas', async () => {
+  it('portada y solo las secciones elegidas', async () => {
     const doc = await buildReportDoc(indoor, indoorState, { parts: ['attack'], setNumber: 1 });
-    expect(doc.getNumberOfPages()).toBe(1);
+    expect(doc.getNumberOfPages()).toBe(1 + 1);
   });
 
   it('archivo PDF válido con los datos del partido', async () => {
@@ -40,7 +40,7 @@ describe('PDF del reporte', () => {
       parts: ['stats', 'players'],
       setNumber: null,
     });
-    expect(doc.getNumberOfPages()).toBe(3 + 1);
+    expect(doc.getNumberOfPages()).toBe(1 + 3 + 1);
   });
 
   it('cambia los caracteres que Helvetica no tiene', () => {

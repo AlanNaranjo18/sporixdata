@@ -21,7 +21,7 @@ test('playa: pareja → partido de 2 sets con avisos → sacadores', async ({ pa
     await page.getByRole('button', { name: `Iniciar set ${set}` }).click();
 
     await expect(page.getByRole('button', { name: '#2 Bea, saca' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '⇄ Cambio' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cambio' })).toHaveCount(0);
 
     await opponentErrors(page, 6);
     await page

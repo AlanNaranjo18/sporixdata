@@ -1,8 +1,6 @@
+import { EmptyState } from '@/components/EmptyState';
 import { useMemo, useState } from 'react';
-import { ButtonLink } from '@/components/Button';
-import { Notice } from '@/components/Notice';
 import { PageTitle } from '@/components/PageTitle';
-import { ROUTES } from '@/app/routes';
 import { setterDistribution } from '@/domain/reports/attackStats';
 import { filterActions } from '@/domain/reports/filter';
 import { rivalAttacks, zoneMap } from '@/domain/reports/maps';
@@ -117,7 +115,12 @@ export function Maps({
               {skill === 'rival' ? 'desde dónde atacó' : 'zona de destino'})
             </span>
           </div>
-          <CourtMap map={map} color={MAP_COLORS[skill]} rival={skill === 'rival'} />
+          <CourtMap
+            map={map}
+            color={MAP_COLORS[skill]}
+            rival={skill === 'rival'}
+            modality={match.modality}
+          />
           <p className="mt-2 text-sm text-slate-600" data-testid="map-summary">
             {map.total} {noun} · {map.total - map.withoutZone} con zona de{' '}
             {skill === 'rival' ? 'caída' : 'destino'} ·{' '}
@@ -160,8 +163,11 @@ export function MapsPage() {
     return (
       <>
         <PageTitle>Mapas</PageTitle>
-        <Notice tone="info">No hay un partido en curso.</Notice>
-        <ButtonLink to={ROUTES.home}>Ir al inicio</ButtonLink>
+        <EmptyState
+          text="No hay un partido en curso."
+          hint="Crea un partido nuevo o continúa el guardado desde el inicio."
+          home
+        />
       </>
     );
   }

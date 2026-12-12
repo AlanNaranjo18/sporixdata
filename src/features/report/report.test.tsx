@@ -177,7 +177,7 @@ describe('Estadísticas', () => {
     seed(e10Events());
     renderAt(ROUTES.report);
     expect(screen.queryByRole('button', { name: /CSV/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: '⬇ Descargar PDF' }));
+    await user.click(screen.getByRole('link', { name: 'Descargar PDF' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Reporte en PDF' })).toBeInTheDocument();
     expect(screen.getByTestId('pdf-stats')).toBeInTheDocument();
     expect(screen.getByTestId('pdf-attack')).toBeInTheDocument();
@@ -186,7 +186,7 @@ describe('Estadísticas', () => {
 
     await user.click(screen.getByRole('checkbox', { name: /Mapa de saque/ }));
     expect(screen.queryByTestId('pdf-serve')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '⬇ Descargar PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar PDF' }));
     expect(await screen.findByText('PDF listo.')).toBeInTheDocument();
     expect(saveFile).toHaveBeenCalledOnce();
     const [blob, filename] = vi.mocked(saveFile).mock.calls[0] ?? [];
@@ -196,8 +196,8 @@ describe('Estadísticas', () => {
     // Celular: primero se genera y Compartir se abre con un segundo toque.
     vi.mocked(shareMode).mockReturnValue(true);
     vi.mocked(saveFile).mockClear();
-    await user.click(screen.getByRole('button', { name: '⬇ Descargar PDF' }));
-    const share = await screen.findByRole('button', { name: '📤 Guardar o compartir PDF' });
+    await user.click(screen.getByRole('button', { name: 'Descargar PDF' }));
+    const share = await screen.findByRole('button', { name: 'Guardar o compartir PDF' });
     expect(saveFile).not.toHaveBeenCalled();
     await user.click(share);
     expect(await screen.findByText('PDF listo.')).toBeInTheDocument();
@@ -207,7 +207,7 @@ describe('Estadísticas', () => {
     await user.click(screen.getByRole('checkbox', { name: /Estadísticas/ }));
     await user.click(screen.getByRole('checkbox', { name: /Mapa de ataque/ }));
     await user.click(screen.getByRole('checkbox', { name: /Ataques del rival/ }));
-    expect(screen.getByRole('button', { name: '⬇ Descargar PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Descargar PDF' })).toBeDisabled();
     expect(screen.getByText('Elige al menos una sección.')).toBeInTheDocument();
   });
 

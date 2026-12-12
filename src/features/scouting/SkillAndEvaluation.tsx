@@ -1,3 +1,4 @@
+import { EVAL_BG_COLORS } from './evalColors';
 import {
   ALLOWED_EVALS,
   EVALUATIONS,
@@ -8,15 +9,6 @@ import {
   SKILL_LABELS,
 } from '@/domain/constants';
 import type { Evaluation, Kind, Skill } from '@/domain/types';
-
-const EVAL_COLORS: Record<Evaluation, string> = {
-  '#': 'bg-green-900 text-white',
-  '+': 'bg-green-700 text-white',
-  '!': 'bg-slate-600 text-white',
-  '-': 'bg-orange-700 text-white',
-  '/': 'bg-purple-700 text-white',
-  '=': 'bg-red-800 text-white',
-};
 
 interface SkillBarProps {
   skill: Skill;
@@ -115,7 +107,7 @@ export function EvaluationPad({ skill, onEvaluate }: EvaluationPadProps) {
             disabled={!allowed}
             aria-label={`${e} ${label}`}
             onClick={() => onEvaluate(e)}
-            className={`flex h-16 min-w-0 flex-col short:h-12 items-center justify-center rounded-xl font-bold shadow-md transition active:scale-95 disabled:opacity-25 disabled:shadow-none ${EVAL_COLORS[e]}`}
+            className={`flex h-16 min-w-0 flex-col short:h-12 items-center justify-center rounded-xl font-bold shadow-md transition active:scale-95 disabled:opacity-25 disabled:shadow-none ${EVAL_BG_COLORS[e]}`}
           >
             <span className="text-2xl leading-none">{e}</span>
             <span className="text-[11px] font-medium">{allowed ? label : '—'}</span>

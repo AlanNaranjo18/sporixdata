@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { MatchTabs } from '@/app/MatchTabs';
 import { Logo } from '@/components/Logo';
@@ -56,9 +57,7 @@ export function Layout() {
               aria-label="Volver"
               className="-ml-1 flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-slate-200 hover:bg-white/10 hover:text-white"
             >
-              <span aria-hidden="true" className="text-xl leading-none">
-                ←
-              </span>
+              <ArrowLeft aria-hidden="true" className="size-5" />
               <span className="short:hidden">Volver</span>
             </button>
           )}
@@ -84,7 +83,9 @@ export function Layout() {
             </div>
           </>
         ) : (
-          <Outlet />
+          <div key={pathname} className="animate-fade-up print:animate-none">
+            <Outlet />
+          </div>
         )}
       </main>
     </div>

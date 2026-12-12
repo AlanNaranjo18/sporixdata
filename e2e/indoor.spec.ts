@@ -65,23 +65,23 @@ test('piso: plantilla → partido de 3 sets → estadísticas y PDF', async ({ p
   await expect(sets.getByRole('row', { name: /Set 3/ })).toContainText('25');
   await expect(page.getByRole('region', { name: 'Rotaciones' })).toBeVisible();
 
-  await page.getByRole('link', { name: '⬇ Descargar PDF' }).click();
+  await page.getByRole('link', { name: 'Descargar PDF' }).click();
   await expect(page.getByRole('heading', { name: 'Reporte en PDF', level: 1 })).toBeVisible();
   await expect(page.getByTestId('pdf-attack')).toBeVisible();
-  await expect(page.getByRole('button', { name: '⬇ Descargar PDF' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Descargar PDF' })).toBeEnabled();
   const pdfName = /^sporixdata-\d{4}-\d{2}-\d{2}-.+\.pdf$/;
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   if (touch) {
     // Celular: primero se genera y con un segundo toque se abre Compartir (Guardar en Archivos…).
-    await page.getByRole('button', { name: '⬇ Descargar PDF' }).click();
-    await page.getByRole('button', { name: '📤 Guardar o compartir PDF' }).click();
+    await page.getByRole('button', { name: 'Descargar PDF' }).click();
+    await page.getByRole('button', { name: 'Guardar o compartir PDF' }).click();
     await expect(page.getByText('PDF listo.')).toBeVisible();
     const shared: unknown = await page.evaluate(() => Reflect.get(window, '__shared'));
     expect(shared).toEqual([expect.stringMatching(pdfName)]);
   } else {
     // Computador: se descarga.
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: '⬇ Descargar PDF' }).click();
+    await page.getByRole('button', { name: 'Descargar PDF' }).click();
     expect((await download).suggestedFilename()).toMatch(pdfName);
     await expect(page.getByText('PDF listo.')).toBeVisible();
   }

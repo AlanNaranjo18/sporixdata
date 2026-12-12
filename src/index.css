@@ -8,6 +8,68 @@
   --color-brand-sky: #0aa6dc;
   --color-brand-teal: #10d9c4;
   --color-brand-mist: #eef4fb;
+  /* Tipografía deportiva para títulos y cifras grandes (incluida en la app). */
+  --font-display: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+  /* Colores de las evaluaciones (docs/01): de mejor a peor. */
+  --color-eval-perfect: #16a34a;
+  --color-eval-good: #0b74de;
+  --color-eval-neutral: #64748b;
+  --color-eval-poor: #ea580c;
+  --color-eval-error: #dc2626;
+  /* Cancha: madera (piso) y arena (playa). */
+  --color-court-wood: #e8c48f;
+  --color-court-wood-dark: #d9ab6b;
+  --color-court-sand: #f1dfb2;
+  --color-court-sand-dark: #e3c98a;
+  --animate-fade-up: fade-up 0.25s ease-out both;
+  --animate-flash: flash 0.7s ease-out;
+  --animate-pop: pop 0.3s ease-out;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes flash {
+  0% {
+    box-shadow: 0 0 0 0 rgb(16 217 196 / 0.7);
+    transform: scale(1.08);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(16 217 196 / 0);
+    transform: none;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
 }
 
 body {

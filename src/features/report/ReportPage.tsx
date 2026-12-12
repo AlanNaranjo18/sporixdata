@@ -1,8 +1,7 @@
+import { EmptyState } from '@/components/EmptyState';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { ButtonLink } from '@/components/Button';
-import { Notice } from '@/components/Notice';
 import { PageTitle } from '@/components/PageTitle';
-import { ROUTES } from '@/app/routes';
 import {
   attackByPhase,
   attackByReception,
@@ -23,6 +22,7 @@ import { ZoneBars } from './ZoneBars';
 import { ExportButtons, FilterSelect, PrintHeader, Section } from './ReportControls';
 import { setOptions } from './setOptions';
 import { StatCards, type StatCol } from './StatCards';
+import { StatIcon, type StatIconKey } from './statIcons';
 
 // Recharts pesa: la gráfica se carga solo al abrir Estadísticas.
 const ScoreChart = lazy(() => import('./ScoreChart').then((m) => ({ default: m.ScoreChart })));
@@ -81,12 +81,14 @@ function WonCell({ w }: { w: WonOf }) {
 }
 
 function Card({
+  icon,
   title,
   value,
   sub,
   formula,
   tone = 'blue',
 }: {
+  icon: StatIconKey;
   title: string;
   value: string;
   sub: string;
@@ -109,12 +111,17 @@ function Card({
     <div
       className={`card relative overflow-hidden p-4 pl-5 before:absolute before:inset-y-0 before:left-0 before:w-1.5 print:p-2 print:shadow-none ${bars[tone]}`}
     >
-      <p className="flex items-center font-semibold text-slate-700">
+      <p className="flex items-center gap-2 font-semibold text-slate-700">
+        <span
+          className={`flex size-8 items-center justify-center rounded-lg bg-brand-mist ${tones[tone]}`}
+        >
+          <StatIcon name={icon} className="size-4.5" />
+        </span>
         {title}
         <HelpTip formula={formula} label={title} />
       </p>
       <p
-        className={`text-4xl font-bold tabular-nums print:text-2xl ${tones[tone]}`}
+        className={`mt-1 font-display text-5xl font-bold tabular-nums print:text-2xl ${tones[tone]}`}
         data-testid={`card-${formula}`}
       >
         {value}
@@ -299,7 +306,12 @@ function PlayersTable({
                     aria-label={`Ordenar por ${c.group ? `${c.group} ` : ''}${c.label}`}
                   >
                     {c.label}
-                    {sort?.key === c.key ? (sort.desc ? ' ▼' : ' ▲') : ''}
+                    {sort?.key === c.key &&
+                      (sort.desc ? (
+                        <ChevronDown aria-hidden="true" className="ml-0.5 inline size-3.5" />
+                      ) : (
+                        <ChevronUp aria-hidden="true" className="ml-0.5 inline size-3.5" />
+                      ))}
                   </button>
                   {c.formula && (
                     <HelpTip formula={c.formula} label={`${c.group} ${c.label}`.trim()} />
@@ -457,6 +469,7 @@ export function Report({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:grid-cols-4">
         <Card
+          icon="reception"
           title="Recepción"
           value={formatPct(total.reception.pos)}
           sub={`Positiva · ${total.reception.tot} recepciones`}
@@ -464,12 +477,14 @@ export function Report({
           tone="teal"
         />
         <Card
+          icon="attack"
           title="Ataque"
           value={formatEff(total.attack.eff)}
           sub={`Eficiencia · ${total.attack.tot} ataques`}
           formula="attackEff"
         />
         <Card
+          icon="serve"
           title="Saque"
           value={formatEff(total.serve.eff)}
           sub={`Eficiencia · ${total.serve.tot} saques`}
@@ -477,6 +492,7 @@ export function Report({
           tone="slate"
         />
         <Card
+          icon="errors"
           title="Errores"
           value={String(total.errors)}
           sub={`Defensas falladas: ${total.defense.failed}`}
@@ -703,8 +719,11 @@ export function ReportPage() {
     return (
       <>
         <PageTitle>Estadísticas</PageTitle>
-        <Notice tone="info">No hay un partido en curso.</Notice>
-        <ButtonLink to={ROUTES.home}>Ir al inicio</ButtonLink>
+        <EmptyState
+          text="No hay un partido en curso."
+          hint="Crea un partido nuevo o continúa el guardado desde el inicio."
+          home
+        />
       </>
     );
   }

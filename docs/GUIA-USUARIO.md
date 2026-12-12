@@ -120,7 +120,7 @@ Zonas vistas desde nuestro fondo, con la red arriba:
   - Filtros por set y por rotación. Cada "?" muestra la fórmula del indicador.
 - **Mapas:** dónde cayeron los saques o ataques y sus trayectorias, por set y por jugador. En el celular, gira el
   teléfono a horizontal para ver el mapa más grande.
-- **PDF:** en la pestaña "PDF" (o con "⬇ Descargar PDF" desde Estadísticas y Mapas) elige qué incluir
+- **PDF:** en la pestaña "PDF" (o con "Descargar PDF" desde Estadísticas y Mapas) elige qué incluir
   (estadísticas, mapa de ataque, mapa de saque, ataques del rival) y el set, y toca "Descargar PDF". En la computadora el archivo se descarga solo; en el celular se abre
   el menú Compartir: elige "Guardar en Archivos" o envíalo por WhatsApp o correo. Sale en A4 horizontal, con el logo
   y una sección por página.

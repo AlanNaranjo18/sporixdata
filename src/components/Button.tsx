@@ -4,7 +4,7 @@ import { Link, type LinkProps } from 'react-router';
 type Variant = 'primary' | 'secondary' | 'danger';
 
 const BASE =
-  'inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
 const VARIANTS: Record<Variant, string> = {
   primary:
     'brand-gradient text-white shadow-md shadow-brand-blue/25 hover:brightness-110 active:brightness-95',

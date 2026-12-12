@@ -699,7 +699,7 @@ function mapPage(
   );
   const iw = bw - 8;
   const ih = iw / COURT_IMAGE_RATIO;
-  const image = courtImage(map, MAP_COLORS[skill], rival !== null);
+  const image = courtImage(map, MAP_COLORS[skill], rival !== null, match.modality);
   if (image) w.doc.addImage(image, 'PNG', M + 4, cy + 4, iw, ih);
   else {
     w.doc.setFillColor('#9fd6f5');
@@ -850,6 +850,105 @@ function playerPage(w: Writer, state: MatchState, player: Player, first: boolean
 
 const PART_SKILL = { attack: 'A', serve: 'S', rival: 'rival' } as const;
 
+const PART_LABELS: Record<PdfPart, string> = {
+  stats: 'Estadísticas',
+  attack: 'Mapa de ataque',
+  serve: 'Mapa de saque',
+  rival: 'Ataques del rival',
+  players: 'Jugadores',
+};
+
+/** Portada: fondo azul marino con líneas de cancha, logo, equipos y resultado. */
+function coverPage(w: Writer, state: MatchState, options: PdfOptions) {
+  const { doc, match } = w;
+  doc.setFillColor(NAVY);
+  doc.rect(0, 0, W, H, 'F');
+
+  // Cancha de fondo (líneas tenues).
+  doc.setDrawColor('#12344f');
+  doc.setLineWidth(0.8);
+  const cx = W / 2;
+  doc.rect(cx - 110, 38, 220, 110);
+  doc.setLineWidth(1.4);
+  doc.line(cx, 30, cx, 156);
+  doc.setLineWidth(0.6);
+  doc.setLineDashPattern([2.5, 2.5], 0);
+  doc.line(cx - 36.7, 38, cx - 36.7, 148);
+  doc.line(cx + 36.7, 38, cx + 36.7, 148);
+  doc.setLineDashPattern([], 0);
+
+  // Franja con el degradado de la marca.
+  const third = W / 3;
+  [BLUE, SKY, TEAL].forEach((c, i) => {
+    doc.setFillColor(c);
+    doc.rect(i * third, H - 3, third + 0.2, 3, 'F');
+  });
+
+  // Logo y nombre.
+  let y = 30;
+  if (w.logo) {
+    doc.addImage(w.logo, 'PNG', cx - 13, 16, 26, 26);
+    y = 52;
+  }
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(26);
+  const sporixW = doc.getTextWidth('Sporix');
+  const total = sporixW + doc.getTextWidth('Data');
+  w.text('Sporix', cx - total / 2, y, { size: 26, bold: true, color: '#ffffff' });
+  w.text('Data', cx - total / 2 + sporixW, y, { size: 26, bold: true, color: TEAL });
+  w.text('REPORTE DEL PARTIDO', cx, y + 9, { size: 10, color: '#94a3b8', align: 'center' });
+
+  // Equipos y resultado en sets.
+  const us = teamName(match);
+  const them = match.opponentName;
+  w.text(us, cx - 30, y + 38, {
+    size: 20,
+    bold: true,
+    color: '#ffffff',
+    align: 'right',
+    maxWidth: 110,
+  });
+  w.text(them, cx + 30, y + 38, { size: 20, bold: true, color: '#ffffff', maxWidth: 110 });
+  w.text(`${state.setsWon.us}`, cx - 12, y + 38, {
+    size: 40,
+    bold: true,
+    color: TEAL,
+    align: 'center',
+  });
+  w.text('-', cx, y + 38, { size: 28, bold: true, color: '#64748b', align: 'center' });
+  w.text(`${state.setsWon.them}`, cx + 12, y + 38, {
+    size: 40,
+    bold: true,
+    color: '#ffffff',
+    align: 'center',
+  });
+  const sets = scoreBySet(state)
+    .map((s) => `${s.us}-${s.them}`)
+    .join('   ·   ');
+  if (sets) w.text(sets, cx, y + 54, { size: 12, color: '#cbd5e1', align: 'center' });
+  w.text(state.finished ? 'Partido terminado' : 'Partido en curso', cx, y + 62, {
+    size: 9,
+    color: '#94a3b8',
+    align: 'center',
+  });
+
+  // Datos del partido y contenido.
+  const comp = match.competition ? ` · ${match.competition}` : '';
+  const modality = match.modality === 'indoor' ? 'Piso' : 'Playa';
+  w.text(`${match.date}${comp} · ${modality}`, cx, H - 30, {
+    size: 10,
+    color: '#ffffff',
+    align: 'center',
+  });
+  const filter = options.setNumber === null ? 'Todos los sets' : `Set ${options.setNumber}`;
+  w.text(`${options.parts.map((p) => PART_LABELS[p]).join(' · ')} · ${filter}`, cx, H - 23, {
+    size: 8.5,
+    color: '#94a3b8',
+    align: 'center',
+    maxWidth: W - 2 * M,
+  });
+}
+
 // ── Documento ─────────────────────────────────────────────────────────────────
 
 /** Arma el PDF del reporte (A4 horizontal). Devuelve el documento de jsPDF. */
@@ -865,7 +964,8 @@ export async function buildReportDoc(
     creator: 'SporixData',
   });
   const w = new Writer(doc, match, options.logo ?? null);
-  let first = true;
+  coverPage(w, state, options);
+  let first = false;
   for (const part of options.parts) {
     if (part === 'stats') statsPages(w, state, options.setNumber, first);
     else if (part === 'attack' || part === 'serve' || part === 'rival')
@@ -884,7 +984,7 @@ export async function buildReportDoc(
   }
   // Pie de página: número de página.
   const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) {
+  for (let i = 2; i <= pages; i++) {
     doc.setPage(i);
     w.text(`SporixData · ${match.date}`, M, H - 4, { size: 7, color: SLATE });
     w.text(`Página ${i} de ${pages}`, W - M, H - 4, { size: 7, color: SLATE, align: 'right' });

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { ZoneMap } from '@/domain/reports/maps';
-import type { Zone } from '@/domain/types';
+import type { Modality, Zone } from '@/domain/types';
+import { COURT_PALETTES } from '@/lib/courtColors';
 import { OUR_ZONES, THEIR_ZONES, zoneCell } from '@/features/scouting/courtGeometry';
 import {
   DOT_ALPHA,
@@ -16,8 +17,6 @@ const HALF = CELL * 3;
 /** Margen alrededor de la cancha (fondo celeste). */
 const PAD = 48;
 
-const SAND = '#efc394';
-const SAND_FRONT = '#e5ad78';
 const LINE = '#ffffff';
 
 const center = (grid: Zone[][], zone: Zone, offsetX: number): [number, number] => {
@@ -36,12 +35,15 @@ export function CourtMap({
   map,
   color,
   rival = false,
+  modality = 'beach',
 }: {
   map: ZoneMap;
   color: string;
   rival?: boolean;
+  modality?: Modality;
 }) {
   const uid = useId().replace(/:/g, '');
+  const palette = COURT_PALETTES[modality];
   const source = rival ? { grid: THEIR_ZONES, x0: HALF } : { grid: OUR_ZONES, x0: 0 };
   const target = rival ? { grid: OUR_ZONES, x0: 0 } : { grid: THEIR_ZONES, x0: HALF };
   const dir = rival ? -1 : 1;
@@ -63,9 +65,16 @@ export function CourtMap({
     >
       <defs>
         <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#9fd6f5" />
-          <stop offset="100%" stopColor="#7cc3ec" />
+          <stop offset="0%" stopColor={palette.outer[0]} />
+          <stop offset="100%" stopColor={palette.outer[1]} />
         </linearGradient>
+        {palette.grain && (
+          <pattern id={`${uid}-grain`} width="600" height="24" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0.5" x2="600" y2="0.5" stroke={palette.grain} strokeWidth="1" />
+            <line x1="137" y1="0" x2="137" y2="12" stroke={palette.grain} strokeWidth="1" />
+            <line x1="412" y1="12" x2="412" y2="24" stroke={palette.grain} strokeWidth="1" />
+          </pattern>
+        )}
         <filter
           id={`${uid}-thermal`}
           x="-20%"
@@ -108,9 +117,12 @@ export function CourtMap({
         height={HALF + PAD * 2}
         fill={`url(#${uid}-bg)`}
       />
-      <rect x={0} y={0} width={HALF * 2} height={HALF} fill={SAND} />
+      <rect x={0} y={0} width={HALF * 2} height={HALF} fill={palette.court} />
       {/* Zona de ataque (junto a la red), un tono más oscuro */}
-      <rect x={HALF - CELL} y={0} width={CELL * 2} height={HALF} fill={SAND_FRONT} />
+      <rect x={HALF - CELL} y={0} width={CELL * 2} height={HALF} fill={palette.front} />
+      {palette.grain && (
+        <rect x={0} y={0} width={HALF * 2} height={HALF} fill={`url(#${uid}-grain)`} />
+      )}
 
       {source.grid.map((row, r) =>
         row.map((zone, c) => (
@@ -120,7 +132,7 @@ export function CourtMap({
             y={r * CELL + CELL / 2 + 6}
             textAnchor="middle"
             fontSize={17}
-            fill="#8a6a4f"
+            fill={palette.zoneText}
             opacity={0.8}
           >
             Z{zone}
@@ -193,7 +205,7 @@ export function CourtMap({
                 y={y + 6}
                 textAnchor="middle"
                 fontSize={17}
-                fill="#5b3a1e"
+                fill={palette.zoneText}
                 stroke="#fff"
                 strokeOpacity={0.55}
                 strokeWidth={3}

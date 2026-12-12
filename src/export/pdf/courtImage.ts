@@ -1,5 +1,6 @@
+import { COURT_PALETTES } from '@/lib/courtColors';
 import type { ZoneMap } from '@/domain/reports/maps';
-import type { Zone } from '@/domain/types';
+import type { Modality, Zone } from '@/domain/types';
 import { OUR_ZONES, THEIR_ZONES, zoneCell } from '@/features/scouting/courtGeometry';
 import { dotsFor, heatPoints, mainArrows, thermalPixels } from '@/lib/thermal';
 
@@ -26,7 +27,13 @@ function hexToRgb(hex: string): [number, number, number] {
  * Dibuja en un canvas el mapa de calor con trayectorias, igual al de la pestaña Mapas, y lo devuelve
  * como PNG en `data:`. `null` si el navegador no puede dibujar (p. ej. en las pruebas).
  */
-export function courtImage(map: ZoneMap, color: string, rival = false): string | null {
+export function courtImage(
+  map: ZoneMap,
+  color: string,
+  rival = false,
+  modality: Modality = 'beach',
+): string | null {
+  const palette = COURT_PALETTES[modality];
   // Normal: de nuestra cancha a la rival; `rival`: de la cancha rival a la nuestra (como CourtMap).
   const source = rival ? { grid: THEIR_ZONES, x0: HALF } : { grid: OUR_ZONES, x0: 0 };
   const target = rival ? { grid: OUR_ZONES, x0: 0 } : { grid: THEIR_ZONES, x0: HALF };
@@ -44,14 +51,28 @@ export function courtImage(map: ZoneMap, color: string, rival = false): string |
 
   // Fondo celeste, cancha arena y zona de ataque más oscura.
   const bg = ctx.createLinearGradient(0, -PAD, 0, HALF + PAD);
-  bg.addColorStop(0, '#9fd6f5');
-  bg.addColorStop(1, '#7cc3ec');
+  bg.addColorStop(0, palette.outer[0]);
+  bg.addColorStop(1, palette.outer[1]);
   ctx.fillStyle = bg;
   ctx.fillRect(-PAD, -PAD, HALF * 2 + PAD * 2, HALF + PAD * 2);
-  ctx.fillStyle = '#efc394';
+  ctx.fillStyle = palette.court;
   ctx.fillRect(0, 0, HALF * 2, HALF);
-  ctx.fillStyle = '#e5ad78';
+  ctx.fillStyle = palette.front;
   ctx.fillRect(HALF - CELL, 0, CELL * 2, HALF);
+  if (palette.grain) {
+    // Vetas de la madera: tablas horizontales con juntas alternadas.
+    ctx.strokeStyle = palette.grain;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let y = 0; y < HALF; y += 24) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(HALF * 2, y + 0.5);
+      const joint = (y / 24) % 2 === 0 ? 137 : 412;
+      ctx.moveTo(joint, y);
+      ctx.lineTo(joint, y + 12);
+    }
+    ctx.stroke();
+  }
 
   // Mapa térmico de la cancha de destino (calculado píxel a píxel: igual en todos los navegadores).
   const points: [number, number][] = [];
@@ -121,7 +142,7 @@ export function courtImage(map: ZoneMap, color: string, rival = false): string |
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255,255,255,0.55)';
     ctx.strokeText(`Z${zone}`, x, y);
-    ctx.fillStyle = '#5b3a1e';
+    ctx.fillStyle = palette.zoneText;
     ctx.fillText(`Z${zone}`, x, y);
   };
   OUR_ZONES.forEach((row, r) =>

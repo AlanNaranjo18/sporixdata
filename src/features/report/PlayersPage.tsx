@@ -1,6 +1,5 @@
+import { EmptyState } from '@/components/EmptyState';
 import { useMemo, useState } from 'react';
-import { ROUTES } from '@/app/routes';
-import { ButtonLink } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { PageTitle } from '@/components/PageTitle';
 import { ROLE_LABELS } from '@/domain/constants';
@@ -12,6 +11,7 @@ import { HelpTip } from './HelpTip';
 import { ExportButtons, PrintHeader, Section } from './ReportControls';
 import type { FormulaKey } from './formulas';
 import { StatCards } from './StatCards';
+import { StatIcon, type StatIconKey } from './statIcons';
 import { teamName } from '@/features/scouting/labels';
 
 const effClass = (v: number | null) =>
@@ -62,11 +62,13 @@ const GROUPS = COLS.reduce<{ group: string; span: number }[]>((acc, c) => {
 }, []);
 
 function Kpi({
+  icon,
   label,
   value,
   sub,
   formula,
 }: {
+  icon: StatIconKey;
   label: string;
   value: string;
   sub: string;
@@ -74,11 +76,12 @@ function Kpi({
 }) {
   return (
     <div className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10 print:bg-white print:ring-slate-300">
-      <p className="flex items-center text-xs font-semibold tracking-wider text-slate-300 uppercase print:text-slate-600">
+      <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-300 uppercase print:text-slate-600">
+        <StatIcon name={icon} className="size-4 text-brand-teal print:text-brand-blue" />
         {label}
         {formula && <HelpTip formula={formula} label={label} />}
       </p>
-      <p className="text-3xl font-extrabold tabular-nums">{value}</p>
+      <p className="font-display text-4xl font-bold tabular-nums">{value}</p>
       <p className="text-xs text-slate-300 print:text-slate-600">{sub}</p>
     </div>
   );
@@ -104,41 +107,46 @@ function PlayerHero({
         className="absolute -top-12 -right-8 h-48 w-24 rotate-[35deg] rounded-full brand-gradient opacity-40 blur-2xl print:hidden"
       />
       <div className="relative flex flex-wrap items-center gap-5">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full brand-gradient text-3xl font-extrabold shadow-lg shadow-black/30 short:h-14 short:w-14 short:text-2xl">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full brand-gradient font-display text-4xl font-bold shadow-lg shadow-black/30 short:h-14 short:w-14 short:text-2xl">
           {player.number}
         </div>
         <div className="mr-auto">
-          <p className="text-2xl font-extrabold tracking-tight">{player.name}</p>
+          <p className="font-display text-3xl font-bold uppercase">{player.name}</p>
           <p className="text-sm text-slate-300 print:text-slate-600">
             {ROLE_LABELS[player.role]} · {finished ? 'Partido terminado' : 'Partido en curso'}
           </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-5 lg:w-auto">
           <Kpi
+            icon="points"
             label="Puntos"
             value={String(line.points)}
             sub={`${line.errors} errores`}
             formula="points"
           />
           <Kpi
+            icon="balance"
             label="Balance"
             value={signed(line.balance)}
             sub="Puntos − errores"
             formula="balance"
           />
           <Kpi
+            icon="attack"
             label="Ataque"
             value={formatPct(line.attack.kill)}
             sub={`Kill · Ef ${formatEff(line.attack.eff)}`}
             formula="kill"
           />
           <Kpi
+            icon="reception"
             label="Recepción"
             value={formatPct(line.reception.pos)}
             sub={`Positiva · ${line.reception.tot} rec.`}
             formula="recPos"
           />
           <Kpi
+            icon="serve"
             label="Saque"
             value={formatEff(line.serve.eff)}
             sub={`Ef · ${line.serve.ace} aces`}
@@ -393,8 +401,11 @@ export function PlayersPage() {
     return (
       <>
         <PageTitle>Jugadores</PageTitle>
-        <Notice tone="info">No hay un partido en curso.</Notice>
-        <ButtonLink to={ROUTES.home}>Ir al inicio</ButtonLink>
+        <EmptyState
+          text="No hay un partido en curso."
+          hint="Crea un partido nuevo o continúa el guardado desde el inicio."
+          home
+        />
       </>
     );
   }

@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ROUTES } from '@/app/routes';
 import { ButtonLink } from '@/components/Button';
@@ -47,7 +48,10 @@ export function FilterSelect<T extends string | number>({
 export function ExportButtons() {
   return (
     <div className="flex gap-2 print:hidden">
-      <ButtonLink to={ROUTES.pdf}>⬇ Descargar PDF</ButtonLink>
+      <ButtonLink to={ROUTES.pdf}>
+        <Download aria-hidden="true" className="size-5" />
+        Descargar PDF
+      </ButtonLink>
     </div>
   );
 }
@@ -96,7 +100,7 @@ export function Section({
       className={`break-inside-avoid card p-4 print:p-2 print:shadow-none ${className}`}
       aria-label={title}
     >
-      <h2 className="mb-3 flex items-center text-lg font-bold text-brand-ink print:mb-1 print:text-base">
+      <h2 className="mb-3 flex items-center text-xl font-bold text-brand-ink print:mb-1 print:text-base">
         {title}
         {help}
       </h2>

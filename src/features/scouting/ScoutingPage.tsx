@@ -1,3 +1,16 @@
+import { EmptyState } from '@/components/EmptyState';
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  Download,
+  Info,
+  OctagonX,
+  Redo2,
+  Timer,
+  TriangleAlert,
+  Undo2,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes';
@@ -76,16 +89,29 @@ function ScoreBar({ match, state }: { match: Match; state: MatchState }) {
       className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-navy px-4 py-2 text-white shadow-lg shadow-brand-navy/20 short:gap-x-2 short:gap-y-0.5 short:px-2 short:py-1"
       aria-label="Marcador"
     >
-      <div className="flex items-center gap-2 text-3xl font-bold tabular-nums short:text-2xl">
-        <span className="text-sm font-semibold text-slate-300">
+      <div className="flex items-center gap-2 font-display text-4xl font-bold tabular-nums short:text-3xl">
+        <span className="font-sans text-sm font-semibold text-slate-300">
           {teamName(match).toUpperCase()}
         </span>
         {dot('us')}
-        <span data-testid="score-us">{score.us}</span>
-        <span>–</span>
-        <span data-testid="score-them">{score.them}</span>
+        {/* La clave cambia con el punto: el número destella al ganarlo (docs/03). */}
+        <span
+          key={`us-${score.us}`}
+          data-testid="score-us"
+          className="rounded-lg px-1.5 motion-safe:animate-flash"
+        >
+          {score.us}
+        </span>
+        <span className="text-slate-500">–</span>
+        <span
+          key={`them-${score.them}`}
+          data-testid="score-them"
+          className="rounded-lg px-1.5 motion-safe:animate-flash"
+        >
+          {score.them}
+        </span>
         {dot('them')}
-        <span className="text-sm font-semibold text-slate-300">
+        <span className="font-sans text-sm font-semibold text-slate-300">
           {match.opponentName.toUpperCase()}
         </span>
       </div>
@@ -177,7 +203,8 @@ function DiagnosticsBar({ match, state }: { match: Match; state: MatchState }) {
             role="alert"
             className="rounded-lg border-2 border-red-500 bg-red-50 px-3 py-2 font-semibold text-red-800"
           >
-            ⛔ No se aplicó el último evento: {d.message}
+            <OctagonX aria-hidden="true" className="mr-1 inline size-5 align-[-4px]" />
+            No se aplicó el último evento: {d.message}
           </div>
         ) : (
           <div
@@ -185,7 +212,12 @@ function DiagnosticsBar({ match, state }: { match: Match; state: MatchState }) {
             role="status"
             className="rounded-lg bg-amber-50 px-3 py-1 text-sm text-amber-900"
           >
-            {d.severity === 'warning' ? '⚠' : 'ℹ'} {d.message}
+            {d.severity === 'warning' ? (
+              <TriangleAlert aria-hidden="true" className="mr-1 inline size-4 align-[-3px]" />
+            ) : (
+              <Info aria-hidden="true" className="mr-1 inline size-4 align-[-3px]" />
+            )}
+            {d.message}
           </div>
         ),
       )}
@@ -223,7 +255,8 @@ function SetOverPanel({
           <div className="flex flex-wrap gap-3">
             <ButtonLink to={ROUTES.report}>Ver reporte</ButtonLink>
             <ButtonLink to={ROUTES.pdf} variant="secondary">
-              ⬇ Descargar PDF
+              <Download aria-hidden="true" className="size-5" />
+              Descargar PDF
             </ButtonLink>
             <Button variant="secondary" onClick={onUndo}>
               Deshacer el último punto
@@ -520,7 +553,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
               onClick={() => setOpponentMenu(!opponentMenu)}
               className="min-h-12 rounded-l-none border-l border-red-400 px-3"
             >
-              ▾
+              <ChevronDown aria-hidden="true" className="size-5" />
             </Button>
             {opponentMenu && (
               <div
@@ -616,10 +649,12 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
           disabled={eventCount === 0}
           className={controlClass}
         >
-          ↶ Deshacer
+          <Undo2 aria-hidden="true" className="size-5 shrink-0" />
+          Deshacer
         </Button>
         <Button variant="secondary" onClick={redo} disabled={!canRedo} className={controlClass}>
-          ↷ Rehacer
+          <Redo2 aria-hidden="true" className="size-5 shrink-0" />
+          Rehacer
         </Button>
         {!beach && (
           <Button
@@ -627,7 +662,8 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
             onClick={() => setDialog({ type: 'sub' })}
             className={controlClass}
           >
-            ⇄ Cambio
+            <ArrowLeftRight aria-hidden="true" className="size-5 shrink-0" />
+            Cambio
           </Button>
         )}
         {!beach && (
@@ -644,7 +680,8 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
           onClick={() => setDialog({ type: 'timeout' })}
           className={controlClass}
         >
-          ✋ Tiempo
+          <Timer aria-hidden="true" className="size-5 shrink-0" />
+          Tiempo
         </Button>
         <div className="relative h-full">
           <Button
@@ -653,7 +690,8 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
             onClick={() => setMoreMenu(!moreMenu)}
             className={controlClass}
           >
-            Más ▾
+            Más
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
           </Button>
           {moreMenu && (
             <div
@@ -722,7 +760,8 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
               aria-label="Eventos y código rápido"
             >
               <Button variant="secondary" onClick={() => setEventsOpen(false)} className="min-h-12">
-                Cerrar ✕
+                Cerrar
+                <X aria-hidden="true" className="size-5" />
               </Button>
               {codeEl}
               <div className="flex min-h-0 flex-1 flex-col">{eventsEl}</div>
@@ -841,8 +880,11 @@ export function ScoutingPage() {
   if (match === null || state === null) {
     content = (
       <>
-        <Notice tone="info">No hay un partido en curso.</Notice>
-        <ButtonLink to={ROUTES.home}>Ir al inicio</ButtonLink>
+        <EmptyState
+          text="No hay un partido en curso."
+          hint="Crea un partido nuevo o continúa el guardado desde el inicio."
+          home
+        />
       </>
     );
   } else if (state.currentSet !== null) {

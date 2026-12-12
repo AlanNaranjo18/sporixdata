@@ -93,7 +93,7 @@ describe('Playa desde la interfaz', () => {
     // Registro: 2 jugadores, sin Cambio ni Líbero.
     expect(screen.getByRole('button', { name: '#2 Bea, saca' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '#5 Eva' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '⇄ Cambio' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cambio' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Líbero' })).not.toBeInTheDocument();
     expect(screen.getByTestId('server')).toHaveTextContent('Saca #2 Bea');
 
@@ -139,7 +139,7 @@ describe('Playa desde la interfaz', () => {
     expect(screen.getByTestId('server')).toHaveTextContent('Saca #2 Bea');
 
     // Corregir el orden de saque.
-    await user.click(screen.getByRole('button', { name: 'Más ▾' }));
+    await user.click(screen.getByRole('button', { name: 'Más' }));
     expect(screen.queryByRole('menuitem', { name: 'Cambiar armador' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Corregir orden de saque' }));
     const dialog = screen.getByRole('dialog');

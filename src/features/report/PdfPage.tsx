@@ -1,7 +1,7 @@
+import { EmptyState } from '@/components/EmptyState';
+import { Download, LoaderCircle, Share2 } from 'lucide-react';
 import { useState } from 'react';
-import { ROUTES } from '@/app/routes';
-import { Button, ButtonLink } from '@/components/Button';
-import { Notice } from '@/components/Notice';
+import { Button } from '@/components/Button';
 import { PageTitle } from '@/components/PageTitle';
 import type { Match, MatchState } from '@/domain/types';
 import { pdfFilename } from '@/export/filename';
@@ -148,7 +148,17 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
                   .catch(() => setStatus({ kind: 'error' }));
               }}
             >
-              {status.kind === 'busy' ? 'Generando PDF…' : '⬇ Descargar PDF'}
+              {status.kind === 'busy' ? (
+                <>
+                  <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+                  Generando PDF…
+                </>
+              ) : (
+                <>
+                  <Download aria-hidden="true" className="size-5" />
+                  Descargar PDF
+                </>
+              )}
             </Button>
             {status.kind === 'ready' && (
               <Button
@@ -161,7 +171,8 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
                   );
                 }}
               >
-                📤 Guardar o compartir PDF
+                <Share2 aria-hidden="true" className="size-5" />
+                Guardar o compartir PDF
               </Button>
             )}
           </div>
@@ -234,8 +245,11 @@ export function PdfPage() {
     return (
       <>
         <PageTitle>Reporte en PDF</PageTitle>
-        <Notice tone="info">No hay un partido en curso.</Notice>
-        <ButtonLink to={ROUTES.home}>Ir al inicio</ButtonLink>
+        <EmptyState
+          text="No hay un partido en curso."
+          hint="Crea un partido nuevo o continúa el guardado desde el inicio."
+          home
+        />
       </>
     );
   }

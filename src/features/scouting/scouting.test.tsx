@@ -204,13 +204,11 @@ describe('Registro desde la interfaz', () => {
       await user.click(toolbarButton('Punto rival'));
     }
     const before = state();
-    for (let i = 0; i < 10; i++)
-      await user.click(screen.getByRole('button', { name: '↶ Deshacer' }));
+    for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: 'Deshacer' }));
     expect(score()).toEqual({ us: 0, them: 0 });
-    for (let i = 0; i < 10; i++)
-      await user.click(screen.getByRole('button', { name: '↷ Rehacer' }));
+    for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: 'Rehacer' }));
     expect(state()).toEqual(before);
-    expect(screen.getByRole('button', { name: '↷ Rehacer' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Rehacer' })).toBeDisabled();
   });
 
   it('atajos de teclado: F2, F3, Ctrl+Z, Ctrl+Shift+Z', async () => {
@@ -347,7 +345,7 @@ describe('Registro desde la interfaz', () => {
     const user = userEvent.setup();
     renderScouting();
 
-    await user.click(screen.getByRole('button', { name: '⇄ Cambio' }));
+    await user.click(screen.getByRole('button', { name: 'Cambio' }));
     let dialog = screen.getByRole('dialog');
     await user.selectOptions(within(dialog).getByLabelText('Sale'), '#2 Dos');
     await user.selectOptions(within(dialog).getByLabelText('Entra'), '#8 Ocho');
@@ -367,11 +365,11 @@ describe('Registro desde la interfaz', () => {
     );
     expect(state()?.liberoOnCourt).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: '✋ Tiempo' }));
+    await user.click(screen.getByRole('button', { name: 'Tiempo' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Rival/ }));
     expect(state()?.currentSet?.timeoutsUsed).toEqual({ us: 0, them: 1 });
 
-    await user.click(screen.getByRole('button', { name: 'Más ▾' }));
+    await user.click(screen.getByRole('button', { name: 'Más' }));
     await user.click(screen.getByRole('menuitem', { name: 'Cambiar armador' }));
     await user.selectOptions(
       within(screen.getByRole('dialog')).getByLabelText('Armador'),
@@ -380,7 +378,7 @@ describe('Registro desde la interfaz', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar' }));
     expect(state()?.setterId).toBe('n4');
 
-    await user.click(screen.getByRole('button', { name: 'Más ▾' }));
+    await user.click(screen.getByRole('button', { name: 'Más' }));
     await user.click(screen.getByRole('menuitem', { name: 'Corregir marcador' }));
     dialog = screen.getByRole('dialog');
     const [us, them] = within(dialog).getAllByRole('textbox');
@@ -392,7 +390,7 @@ describe('Registro desde la interfaz', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
     expect(score()).toEqual({ us: 10, them: 8 });
 
-    await user.click(screen.getByRole('button', { name: 'Más ▾' }));
+    await user.click(screen.getByRole('button', { name: 'Más' }));
     await user.click(screen.getByRole('menuitem', { name: 'Corregir alineación o saque' }));
     dialog = screen.getByRole('dialog');
     await user.selectOptions(within(dialog).getByLabelText('Saca'), 'Nosotros');
@@ -460,7 +458,7 @@ describe('Registro desde la interfaz', () => {
     const user = userEvent.setup();
     renderScouting();
     await user.click(toolbarButton('Error rival'));
-    await user.click(screen.getByRole('button', { name: 'Más ▾' }));
+    await user.click(screen.getByRole('button', { name: 'Más' }));
     await user.click(screen.getByRole('menuitem', { name: 'Cerrar set' }));
     await user.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar set' }),
@@ -494,7 +492,7 @@ describe('Celular en horizontal (diseño compacto)', () => {
     const panel = screen.getByRole('dialog', { name: 'Eventos y código rápido' });
     expect(within(panel).getByLabelText('Código rápido')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /#1 Saque/ })).toBeInTheDocument();
-    await user.click(within(panel).getByRole('button', { name: 'Cerrar ✕' }));
+    await user.click(within(panel).getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -11,7 +11,7 @@ export function PageTitle({ children }: PageTitleProps) {
   }, [children]);
 
   return (
-    <h1 className="mb-5 flex items-center gap-3 text-2xl font-extrabold tracking-tight text-brand-ink before:h-7 before:w-1.5 before:rounded-full before:brand-gradient">
+    <h1 className="mb-5 flex items-center gap-3 text-3xl font-bold uppercase text-brand-ink before:h-7 before:w-1.5 before:rounded-full before:brand-gradient">
       {children}
     </h1>
   );

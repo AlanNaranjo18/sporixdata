@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/EmptyState';
 import { useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -135,7 +136,10 @@ export function RosterPage() {
       </section>
 
       {players.length === 0 ? (
-        <p className="text-slate-600">Todavía no hay jugadores.</p>
+        <EmptyState
+          text="Todavía no hay jugadores."
+          hint="Agrega a tu equipo con número, nombre y rol para empezar a registrar."
+        />
       ) : (
         <div className="card overflow-hidden">
           <table className="w-full border-collapse">

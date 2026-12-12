@@ -1,3 +1,4 @@
+import { OctagonX, TriangleAlert } from 'lucide-react';
 import type { Match, MatchEvent, MatchState } from '@/domain/types';
 import { EVAL_TEXT_COLORS } from './evalColors';
 import { currentSetStartIndex, describeEvent } from './labels';
@@ -46,12 +47,12 @@ export function EventsPanel({ match, state, flashId, onOpen }: EventsPanelProps)
                 )}
                 {severity === 'error' && (
                   <span title="Evento ignorado" className="text-red-600">
-                    ⛔
+                    <OctagonX aria-label="Evento ignorado" className="size-5" />
                   </span>
                 )}
                 {severity === 'warning' && (
                   <span title="Aviso" className="text-amber-500">
-                    ⚠
+                    <TriangleAlert aria-label="Aviso" className="size-5" />
                   </span>
                 )}
               </button>

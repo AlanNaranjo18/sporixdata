@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/EmptyState';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes';
@@ -309,7 +310,11 @@ export function SetStartPage() {
   if (match === null || state === null) {
     content = (
       <>
-        <Notice tone="info">No hay un partido en curso.</Notice>
+        <EmptyState
+          text="No hay un partido en curso."
+          hint="Crea un partido nuevo o continúa el guardado desde el inicio."
+          home
+        />
         <ButtonLink to={ROUTES.newMatch}>Nuevo partido</ButtonLink>
       </>
     );
