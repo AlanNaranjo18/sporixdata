@@ -7,9 +7,9 @@
  */
 export async function saveFile(blob: Blob, filename: string): Promise<boolean> {
   const file = new File([blob], filename, { type: blob.type });
-  const touch =
-    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-  if (touch && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+  // `navigator.share` va antes de cualquier `await`: el celular solo abre Compartir justo después de
+  // un toque, por eso el PDF se genera antes y se guarda con un segundo toque (shareMode).
+  if (canShareFile(file)) {
     try {
       await navigator.share({ files: [file], title: filename });
       return true;
@@ -27,6 +27,20 @@ export async function saveFile(blob: Blob, filename: string): Promise<boolean> {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
   return true;
+}
+
+function canShareFile(file: File): boolean {
+  const touch =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return touch && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+}
+
+/**
+ * `true` si `saveFile` abrirá el menú Compartir (celular o tablet). En ese caso el archivo se genera
+ * primero y se guarda con un segundo toque.
+ */
+export function shareMode(): boolean {
+  return canShareFile(new File([''], 'reporte.pdf', { type: 'application/pdf' }));
 }
 
 /** Lee una imagen del sitio como `data:` (para meterla en el PDF). `null` si no se puede. */

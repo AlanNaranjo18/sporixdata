@@ -13,7 +13,7 @@ const MIN_PLAYERS = { indoor: 6, beach: 2 } as const;
 export const REPLACE_MATCH_MESSAGE = 'Se borrará el partido actual. ¿Ya descargaste el reporte?';
 
 const radioClass =
-  'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 has-checked:border-brand-blue has-checked:bg-blue-50 has-disabled:cursor-not-allowed has-disabled:opacity-50';
+  'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-brand-ink shadow-sm transition has-checked:border-brand-sky has-checked:bg-brand-sky/10 has-checked:text-brand-blue has-disabled:cursor-not-allowed has-disabled:opacity-50';
 
 export function NewMatchPage() {
   const navigate = useNavigate();
@@ -66,152 +66,156 @@ export function NewMatchPage() {
 
   return (
     <>
-      <PageTitle>Nuevo partido</PageTitle>
-      <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">
-        <fieldset>
-          <legend className="mb-1 text-sm font-semibold text-slate-700">Modalidad</legend>
-          <div className="flex gap-3">
-            {(
-              [
-                ['indoor', 'Piso'],
-                ['beach', 'Playa'],
-              ] as const
-            ).map(([modality, label]) => (
-              <label key={modality} className={radioClass}>
-                <input
-                  type="radio"
-                  name="modality"
-                  value={modality}
-                  checked={setup.modality === modality}
-                  onChange={() => setSetup({ ...setup, modality })}
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-          {!enough && (
-            <p className="mt-2 text-sm text-red-700" role="alert">
-              Para un partido de piso necesitas al menos {MIN_PLAYERS.indoor} jugadores en la
-              plantilla (tienes {players.length}).{' '}
-              <ButtonLink to={ROUTES.roster} variant="secondary" className="mt-1">
-                Ir a la plantilla
-              </ButtonLink>
-            </p>
-          )}
-        </fieldset>
-
-        {beach && (
+      <div className="mx-auto max-w-3xl">
+        <PageTitle>Nuevo partido</PageTitle>
+        <form onSubmit={submit} noValidate className="card flex flex-col gap-5 p-5 sm:p-6">
           <fieldset>
-            <legend className="mb-1 text-sm font-semibold text-slate-700">Pareja</legend>
+            <legend className="mb-1 text-sm font-semibold text-brand-ink/80">Modalidad</legend>
             <div className="grid grid-cols-2 gap-3">
-              {([0, 1] as const).map((i) => (
-                <label key={i} className="flex flex-col gap-1 text-sm">
-                  Jugador {i + 1}
-                  <select
-                    className={inputClass}
-                    value={pair[i]}
-                    aria-invalid={pairError !== undefined}
-                    onChange={(e) => {
-                      const next: [string, string] = [...pair];
-                      next[i] = e.target.value;
-                      setPair(next);
-                    }}
-                  >
-                    <option value="">—</option>
-                    {players.map((p) => (
-                      <option key={p.id} value={p.id} disabled={pair[1 - i] === p.id}>
-                        #{p.number} {p.name}
-                      </option>
-                    ))}
-                  </select>
+              {(
+                [
+                  ['indoor', 'Piso'],
+                  ['beach', 'Playa'],
+                ] as const
+              ).map(([modality, label]) => (
+                <label key={modality} className={radioClass}>
+                  <input
+                    type="radio"
+                    name="modality"
+                    value={modality}
+                    checked={setup.modality === modality}
+                    onChange={() => setSetup({ ...setup, modality })}
+                  />
+                  {label}
                 </label>
               ))}
             </div>
-            {pairError && (
-              <p className="mt-1 text-sm text-red-700" role="alert">
-                {pairError}
+            {!enough && (
+              <p className="mt-2 text-sm text-red-700" role="alert">
+                Para un partido de piso necesitas al menos {MIN_PLAYERS.indoor} jugadores en la
+                plantilla (tienes {players.length}).{' '}
+                <ButtonLink to={ROUTES.roster} variant="secondary" className="mt-1">
+                  Ir a la plantilla
+                </ButtonLink>
               </p>
             )}
           </fieldset>
-        )}
 
-        <Field label="Mi equipo (opcional)" htmlFor="team">
-          <input
-            id="team"
-            className={inputClass}
-            value={setup.teamName}
-            placeholder="Nosotros"
-            autoComplete="off"
-            onChange={(e) => setSetup({ ...setup, teamName: e.target.value })}
-          />
-        </Field>
+          {beach && (
+            <fieldset>
+              <legend className="mb-1 text-sm font-semibold text-brand-ink/80">Pareja</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {([0, 1] as const).map((i) => (
+                  <label key={i} className="flex flex-col gap-1 text-sm">
+                    Jugador {i + 1}
+                    <select
+                      className={inputClass}
+                      value={pair[i]}
+                      aria-invalid={pairError !== undefined}
+                      onChange={(e) => {
+                        const next: [string, string] = [...pair];
+                        next[i] = e.target.value;
+                        setPair(next);
+                      }}
+                    >
+                      <option value="">—</option>
+                      {players.map((p) => (
+                        <option key={p.id} value={p.id} disabled={pair[1 - i] === p.id}>
+                          #{p.number} {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              {pairError && (
+                <p className="mt-1 text-sm text-red-700" role="alert">
+                  {pairError}
+                </p>
+              )}
+            </fieldset>
+          )}
 
-        <Field label="Rival" htmlFor="opponent" error={opponentError}>
-          <input
-            id="opponent"
-            className={inputClass}
-            value={setup.opponentName}
-            autoComplete="off"
-            aria-invalid={opponentError !== undefined}
-            aria-describedby={opponentError ? 'opponent-error' : undefined}
-            onChange={(e) => setSetup({ ...setup, opponentName: e.target.value })}
-          />
-        </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Mi equipo (opcional)" htmlFor="team">
+              <input
+                id="team"
+                className={inputClass}
+                value={setup.teamName}
+                placeholder="Nosotros"
+                autoComplete="off"
+                onChange={(e) => setSetup({ ...setup, teamName: e.target.value })}
+              />
+            </Field>
 
-        <Field label="Fecha" htmlFor="date">
-          <input
-            id="date"
-            type="date"
-            className={inputClass}
-            value={setup.date}
-            onChange={(e) => setSetup({ ...setup, date: e.target.value })}
-          />
-        </Field>
+            <Field label="Rival" htmlFor="opponent" error={opponentError}>
+              <input
+                id="opponent"
+                className={inputClass}
+                value={setup.opponentName}
+                autoComplete="off"
+                aria-invalid={opponentError !== undefined}
+                aria-describedby={opponentError ? 'opponent-error' : undefined}
+                onChange={(e) => setSetup({ ...setup, opponentName: e.target.value })}
+              />
+            </Field>
 
-        <Field label="Competencia (opcional)" htmlFor="competition">
-          <input
-            id="competition"
-            className={inputClass}
-            value={setup.competition}
-            autoComplete="off"
-            onChange={(e) => setSetup({ ...setup, competition: e.target.value })}
-          />
-        </Field>
+            <Field label="Fecha" htmlFor="date">
+              <input
+                id="date"
+                type="date"
+                className={inputClass}
+                value={setup.date}
+                onChange={(e) => setSetup({ ...setup, date: e.target.value })}
+              />
+            </Field>
 
-        {beach ? (
-          <p className="text-sm text-slate-600">
-            Playa: al mejor de 3 sets; sets a 21 y el 3.º a 15.
-          </p>
-        ) : (
-          <fieldset>
-            <legend className="mb-1 text-sm font-semibold text-slate-700">Sets a</legend>
-            <div className="flex gap-3">
-              {([25, 21] as const).map((points) => (
-                <label key={points} className={radioClass}>
-                  <input
-                    type="radio"
-                    name="setPoints"
-                    value={points}
-                    checked={setup.setPoints === points}
-                    onChange={() => setSetup({ ...setup, setPoints: points })}
-                  />
-                  {points} puntos
-                </label>
-              ))}
-            </div>
-            <p className="mt-1 text-sm text-slate-600">El 5.º set siempre va a 15.</p>
-          </fieldset>
-        )}
+            <Field label="Competencia (opcional)" htmlFor="competition">
+              <input
+                id="competition"
+                className={inputClass}
+                value={setup.competition}
+                autoComplete="off"
+                onChange={(e) => setSetup({ ...setup, competition: e.target.value })}
+              />
+            </Field>
+          </div>
 
-        <div className="flex gap-3">
-          <Button type="submit" disabled={!enough}>
-            Crear partido
-          </Button>
-          <ButtonLink to={ROUTES.home} variant="secondary">
-            Cancelar
-          </ButtonLink>
-        </div>
-      </form>
+          {beach ? (
+            <p className="text-sm text-slate-600">
+              Playa: al mejor de 3 sets; sets a 21 y el 3.º a 15.
+            </p>
+          ) : (
+            <fieldset>
+              <legend className="mb-1 text-sm font-semibold text-brand-ink/80">Sets a</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {([25, 21] as const).map((points) => (
+                  <label key={points} className={radioClass}>
+                    <input
+                      type="radio"
+                      name="setPoints"
+                      value={points}
+                      checked={setup.setPoints === points}
+                      onChange={() => setSetup({ ...setup, setPoints: points })}
+                    />
+                    {points} puntos
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-sm text-slate-600">El 5.º set siempre va a 15.</p>
+            </fieldset>
+          )}
+
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+            <ButtonLink to={ROUTES.home} variant="secondary" className="sm:min-w-36">
+              Cancelar
+            </ButtonLink>
+            <Button type="submit" disabled={!enough} className="sm:min-w-44">
+              Crear partido
+            </Button>
+          </div>
+        </form>
+      </div>
 
       <ConfirmDialog
         open={confirming}

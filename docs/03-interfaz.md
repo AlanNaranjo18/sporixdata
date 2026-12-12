@@ -78,6 +78,7 @@ Basada en la referencia visual `registro-en-vivo.png` (ver arriba).
 2. **Fundamento**: viene preseleccionado; se cambia con un toque.
 3. **Evaluación**: al tocarla, la acción **se guarda de inmediato**.
 4. **Zonas** (siempre en saque y ataque, para que los mapas de calor tengan datos): se toca la zona de inicio en nuestra cancha y luego la de fin en la cancha rival, con "Omitir". También se pueden agregar después desde el editor.
+5. **Ataques del rival:** después de "Punto rival ▾ → Ataque" o de una defensa fallada (`D=`), se toca en la cancha rival desde dónde atacó (las zonas de la red dicen Punta, Central y Opuesto) y luego en nuestra cancha dónde cayó, con "Omitir". Registrar otra acción cancela la zona pendiente.
 
 Si se toca la evaluación sin jugador, se usa el preseleccionado; si no hay, el jugador desconocido.
 
@@ -113,9 +114,9 @@ Secciones de Estadísticas, con filtro por set:
 - **Jugadores:** Saque (Tot, Err, Ace, Ef), Recepción (Tot, Err, Pos %, Perf %), Ataque (Tot, Err, Bloq, Pts, Kill %, Ef), Bloqueo (Pts), Defensa (Tot, Falladas), Puntos, Balance. Fila de totales. Ordenable.
 - **Rotaciones (piso) / Sacadores (playa):** sideout y break por rotación P1–P6, o break por sacador.
 - **Ataque:** K1 frente a K2, ataque según la calidad de la recepción y distribución del armador por zona.
-- **Mapas** (pestaña propia): cancha horizontal en SVG con un mapa de calor por zona de destino y flechas de la zona de inicio a la de fin, para saque y ataque. Se filtran por set, fundamento y jugador. Al lado va el panel de distribución del armador por zona, con barras.
+- **Mapas** (pestaña propia): cancha horizontal en SVG con un mapa de calor por zona de destino y flechas de la zona de inicio a la de fin, para saque y ataque. Se filtran por set, fundamento y jugador. Al lado va el panel de distribución del armador por zona, con barras. La opción **"Ataque rival"** muestra el calor sobre **nuestra** cancha (dónde nos hicieron punto atacando) con flechas desde la zona rival, y al lado el panel "Atacante del rival" (Punta, Central, Opuesto, Zaguero).
 - **Jugadores** (pestaña propia; pedido del usuario del 2026-12-09): se elige un jugador (por defecto, el de más puntos) y se ve su tarjeta del partido (puntos, balance, kill % de ataque, recepción positiva, eficiencia de saque), barras de puntos y errores por set y una tabla con una fila por set (con su marcador) y la fila "Partido". Vale para el partido en curso y el terminado.
-- **PDF** (pestaña propia; única salida): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque y, opcional, una página por jugador) y el set, y "Descargar PDF" genera el archivo en la app: en el celular abre Compartir, en computador lo descarga (`docs/02` §5).
+- **PDF** (pestaña propia; única salida): se eligen las secciones (estadísticas, mapa de ataque, mapa de saque, ataques del rival y, opcional, una página por jugador) y el set, y "Descargar PDF" genera el archivo en la app: en el celular abre Compartir, en computador lo descarga (`docs/02` §5).
 - **Evolución:** gráfica del marcador por rally.
 - Cada indicador tiene un "?" con su fórmula. Botón "Descargar PDF", que lleva al apartado PDF (estadísticas y mapas en un solo documento; sin CSV).
 

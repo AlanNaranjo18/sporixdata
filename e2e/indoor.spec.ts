@@ -72,8 +72,9 @@ test('piso: plantilla → partido de 3 sets → estadísticas y PDF', async ({ p
   const pdfName = /^sporixdata-\d{4}-\d{2}-\d{2}-.+\.pdf$/;
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   if (touch) {
-    // Celular: se abre Compartir (Guardar en Archivos, WhatsApp…).
+    // Celular: primero se genera y con un segundo toque se abre Compartir (Guardar en Archivos…).
     await page.getByRole('button', { name: '⬇ Descargar PDF' }).click();
+    await page.getByRole('button', { name: '📤 Guardar o compartir PDF' }).click();
     await expect(page.getByText('PDF listo.')).toBeVisible();
     const shared: unknown = await page.evaluate(() => Reflect.get(window, '__shared'));
     expect(shared).toEqual([expect.stringMatching(pdfName)]);

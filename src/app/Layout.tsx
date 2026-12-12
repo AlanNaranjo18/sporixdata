@@ -42,29 +42,35 @@ export function Layout() {
   return (
     <div className="min-h-dvh bg-brand-mist text-slate-900 print:bg-white">
       <header
-        className={`${scouting ? 'short:hidden' : ''} relative flex flex-wrap items-center gap-x-6 gap-y-1 bg-brand-navy px-4 py-2 text-white shadow-lg shadow-brand-navy/20 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:brand-gradient short:py-0.5 print:hidden`}
+        className={`${scouting ? 'short:hidden' : ''} relative bg-brand-navy ${inMatch ? 'px-3' : 'px-4'} py-2 text-white shadow-lg shadow-brand-navy/20 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:brand-gradient short:py-0.5 print:hidden`}
       >
-        {pathname !== ROUTES.home && (
-          <button
-            type="button"
-            onClick={goBack}
-            aria-label="Volver"
-            className="-ml-1 flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-slate-200 hover:bg-white/10 hover:text-white"
-          >
-            <span aria-hidden="true" className="text-xl leading-none">
-              ←
-            </span>
-            <span className="short:hidden">Volver</span>
-          </button>
-        )}
-        <Link
-          to={ROUTES.home}
-          className="flex min-h-11 items-center gap-2 rounded"
-          aria-label="SporixData, ir al inicio"
+        <div
+          className={`mx-auto flex w-full flex-wrap items-center gap-x-4 gap-y-1 ${
+            scouting ? '' : inMatch ? 'max-w-7xl' : 'max-w-6xl'
+          }`}
         >
-          <Logo />
-        </Link>
-        {inMatch && <MatchTabs />}
+          {pathname !== ROUTES.home && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Volver"
+              className="-ml-1 flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-slate-200 hover:bg-white/10 hover:text-white"
+            >
+              <span aria-hidden="true" className="text-xl leading-none">
+                ←
+              </span>
+              <span className="short:hidden">Volver</span>
+            </button>
+          )}
+          <Link
+            to={ROUTES.home}
+            className="flex min-h-11 items-center gap-2 rounded"
+            aria-label="SporixData, ir al inicio"
+          >
+            <Logo />
+          </Link>
+          {inMatch && <MatchTabs />}
+        </div>
       </header>
       <main className={inMatch ? 'p-3 short:p-1.5 print:p-0' : 'mx-auto max-w-6xl p-4'}>
         {matchLoadError && <Notice onDismiss={dismissMatchError}>{matchLoadError}</Notice>}

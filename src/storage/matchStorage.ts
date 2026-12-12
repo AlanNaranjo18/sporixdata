@@ -49,7 +49,7 @@ function isEvent(v: unknown): boolean {
         optional(v.note, isString)
       );
     case 'opponentPoint':
-      return isOneOf(HOWS, v.how);
+      return isOneOf(HOWS, v.how) && optional(v.startZone, isZone) && optional(v.endZone, isZone);
     case 'opponentError':
       return true;
     case 'substitution':

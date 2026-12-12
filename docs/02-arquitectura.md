@@ -71,7 +71,12 @@ export type MatchEvent =
       servingOrder?: [string, string] })                           // playa
   | (EventBase & { type: 'action'; playerId: string | null; skill: Skill; evaluation: Evaluation;
       kind?: Kind; startZone?: Zone; endZone?: Zone; note?: string })
-  | (EventBase & { type: 'opponentPoint'; how: 'attack' | 'serve' | 'block' | 'other' })
+  | (EventBase & {
+      type: 'opponentPoint';
+      how: 'attack' | 'serve' | 'block' | 'other';
+      startZone?: Zone; // solo con 'attack': zona rival desde donde atacó (docs/01 §12)
+      endZone?: Zone; // solo con 'attack': zona de nuestra cancha donde cayó
+    })
   | (EventBase & { type: 'opponentError' })
   | (EventBase & { type: 'substitution'; outId: string; inId: string })
   | (EventBase & { type: 'liberoIn'; liberoId: string; replacedId: string })
@@ -146,7 +151,7 @@ export interface MatchState {
 
 ## 5. Salidas
 
-- **PDF (única salida):** apartado "PDF" (`/partido/pdf`) donde se eligen las secciones (estadísticas, mapa de ataque, mapa de saque) y el set. "Descargar PDF" genera el archivo **dentro de la app con jsPDF** (cargado solo al descargar): A4 horizontal, logo en el encabezado, una sección por página, mapas térmicos dibujados en canvas, nombre `sporixdata-AAAA-MM-DD-rival.pdf`. En pantallas táctiles abre el menú Compartir del sistema (Guardar en Archivos, WhatsApp, correo); en computador lo descarga. Decisión del usuario del 2026-12-09: `window.print()` no funciona desde el ícono de inicio del iPhone.
+- **PDF (única salida):** apartado "PDF" (`/partido/pdf`) donde se eligen las secciones (estadísticas, mapa de ataque, mapa de saque, ataques del rival) y el set. "Descargar PDF" genera el archivo **dentro de la app con jsPDF** (cargado solo al descargar): A4 horizontal, logo en el encabezado, una sección por página, mapas térmicos dibujados en canvas, nombre `sporixdata-AAAA-MM-DD-rival.pdf`. En pantallas táctiles el PDF se genera primero y el botón "Guardar o compartir PDF" abre el menú Compartir del sistema (Guardar en Archivos, WhatsApp, correo) con un toque nuevo, porque el celular solo abre Compartir justo después de un toque y generar el PDF toma unos segundos; en computador lo descarga. Decisión del usuario del 2026-12-09: `window.print()` no funciona desde el ícono de inicio del iPhone.
 - **Sin CSV** (decisión del usuario del 2026-12-09: el reporte se descarga solo en PDF).
 
 ## 6. Pruebas

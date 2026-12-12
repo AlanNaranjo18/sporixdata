@@ -9,13 +9,13 @@ const indoor = buildIndoorMatch(e10Events());
 const indoorState = replay(indoor);
 
 describe('PDF del reporte', () => {
-  it('estadísticas (2 páginas + evolución), dos mapas y una página por jugador con acciones', async () => {
+  it('estadísticas (2 páginas + evolución), tres mapas y una página por jugador con acciones', async () => {
     const doc = await buildReportDoc(indoor, indoorState, {
-      parts: ['stats', 'attack', 'serve', 'players'],
+      parts: ['stats', 'attack', 'serve', 'rival', 'players'],
       setNumber: null,
     });
     const withActions = new Set(indoorState.actions.map((a) => a.event.playerId)).size;
-    expect(doc.getNumberOfPages()).toBe(3 + 2 + withActions);
+    expect(doc.getNumberOfPages()).toBe(3 + 3 + withActions);
   });
 
   it('solo las secciones elegidas', async () => {

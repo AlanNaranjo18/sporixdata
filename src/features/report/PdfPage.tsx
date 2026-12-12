@@ -5,7 +5,8 @@ import { Notice } from '@/components/Notice';
 import { PageTitle } from '@/components/PageTitle';
 import type { Match, MatchState } from '@/domain/types';
 import { pdfFilename } from '@/export/filename';
-import { loadDataUrl, saveFile } from '@/lib/saveFile';
+import type { PdfPart } from '@/export/pdf/buildReportPdf';
+import { loadDataUrl, saveFile, shareMode } from '@/lib/saveFile';
 import { useMatchStore } from '@/store/matchStore';
 import { Maps } from './MapsPage';
 import { PlayerPerformanceView } from './PlayersPage';
@@ -14,7 +15,7 @@ import { Report } from './ReportPage';
 import { setOptions } from './setOptions';
 import { teamName } from '@/features/scouting/labels';
 
-type Part = 'stats' | 'attack' | 'serve' | 'players';
+type Part = PdfPart;
 const PARTS: { key: Part; label: string; hint: string }[] = [
   {
     key: 'stats',
@@ -24,27 +25,36 @@ const PARTS: { key: Part; label: string; hint: string }[] = [
   { key: 'attack', label: 'Mapa de ataque', hint: 'Mapa de calor, trayectorias y distribución' },
   { key: 'serve', label: 'Mapa de saque', hint: 'Mapa de calor y trayectorias del saque' },
   {
+    key: 'rival',
+    label: 'Ataques del rival',
+    hint: 'Dónde nos hacen punto atacando y quién ataca',
+  },
+  {
     key: 'players',
     label: 'Rendimiento por jugador',
     hint: 'Una página por jugador con acciones: por set y en el partido',
   },
 ];
 
-type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' } | { kind: 'error' };
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'busy' }
+  | { kind: 'ready'; blob: Blob; filename: string }
+  | { kind: 'done' }
+  | { kind: 'error' };
 
-/** Genera el PDF en la app (funciona también desde el ícono de inicio del iPhone) y lo guarda. */
-async function downloadPdf(
+/** Genera el PDF en la app (funciona también desde el ícono de inicio del iPhone). */
+async function buildPdf(
   match: Match,
   state: MatchState,
   parts: Part[],
   setNumber: number | null,
-): Promise<boolean> {
+): Promise<Blob> {
   const [{ buildReportPdf }, logo] = await Promise.all([
     import('@/export/pdf/buildReportPdf'),
     loadDataUrl(`${import.meta.env.BASE_URL}logo.png`),
   ]);
-  const blob = await buildReportPdf(match, state, { parts, setNumber, logo });
-  return saveFile(blob, `${pdfFilename(match)}.pdf`);
+  return buildReportPdf(match, state, { parts, setNumber, logo });
 }
 
 /** Una página por jugador con al menos una acción (siempre el partido completo). */
@@ -76,6 +86,7 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
     stats: true,
     attack: true,
     serve: true,
+    rival: true,
     players: false,
   });
   const chosen = PARTS.filter((p) => parts[p.key]).map((p) => p.key);
@@ -89,7 +100,7 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
             {teamName(match)} vs {match.opponentName} · {match.date}
           </p>
         </div>
-        <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <legend className="mb-2 text-sm font-semibold text-brand-ink/80">Qué incluir</legend>
           {PARTS.map((p) => (
             <label
@@ -120,26 +131,52 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
             options={setOptions(state)}
             onChange={setSetNumber}
           />
-          <Button
-            className="ml-auto px-6"
-            disabled={chosen.length === 0 || status.kind === 'busy'}
-            onClick={() => {
-              setStatus({ kind: 'busy' });
-              downloadPdf(match, state, chosen, setNumber).then(
-                (saved) => setStatus({ kind: saved ? 'done' : 'idle' }),
-                () => setStatus({ kind: 'error' }),
-              );
-            }}
-          >
-            {status.kind === 'busy' ? 'Generando PDF…' : '⬇ Descargar PDF'}
-          </Button>
+          <div className="ml-auto flex flex-wrap justify-end gap-3">
+            <Button
+              variant={status.kind === 'ready' ? 'secondary' : 'primary'}
+              className="px-6"
+              disabled={chosen.length === 0 || status.kind === 'busy'}
+              onClick={() => {
+                setStatus({ kind: 'busy' });
+                const filename = `${pdfFilename(match)}.pdf`;
+                buildPdf(match, state, chosen, setNumber)
+                  .then(async (blob) => {
+                    // Celular: Compartir necesita un toque nuevo; computador: se descarga ya.
+                    if (shareMode()) setStatus({ kind: 'ready', blob, filename });
+                    else setStatus({ kind: (await saveFile(blob, filename)) ? 'done' : 'idle' });
+                  })
+                  .catch(() => setStatus({ kind: 'error' }));
+              }}
+            >
+              {status.kind === 'busy' ? 'Generando PDF…' : '⬇ Descargar PDF'}
+            </Button>
+            {status.kind === 'ready' && (
+              <Button
+                className="px-6"
+                onClick={() => {
+                  const { blob, filename } = status;
+                  saveFile(blob, filename).then(
+                    (saved) => setStatus(saved ? { kind: 'done' } : status),
+                    () => setStatus({ kind: 'error' }),
+                  );
+                }}
+              >
+                📤 Guardar o compartir PDF
+              </Button>
+            )}
+          </div>
         </div>
         <p className="text-sm text-slate-500">
-          El archivo sale en A4 horizontal, con el logo y una sección por página. En el celular se
-          abre el menú Compartir: elige <strong>Guardar en Archivos</strong> o envíalo por WhatsApp
-          o correo.
+          El archivo sale en A4 horizontal, con el logo y una sección por página. En el celular,
+          cuando esté generado, toca <strong>Guardar o compartir PDF</strong> y elige{' '}
+          <strong>Guardar en Archivos</strong>, WhatsApp o correo.
         </p>
         <div aria-live="polite">
+          {status.kind === 'ready' && (
+            <p className="text-sm font-semibold text-brand-blue">
+              PDF generado. Toca “Guardar o compartir PDF”.
+            </p>
+          )}
           {status.kind === 'done' && (
             <p className="text-sm font-semibold text-green-700">PDF listo.</p>
           )}
@@ -177,7 +214,10 @@ function PdfReport({ match, state }: { match: Match; state: MatchState }) {
             <Maps
               match={match}
               state={state}
-              fixed={{ setNumber, skill: part === 'attack' ? 'A' : 'S' }}
+              fixed={{
+                setNumber,
+                skill: part === 'attack' ? 'A' : part === 'serve' ? 'S' : 'rival',
+              }}
             />
           )}
         </div>

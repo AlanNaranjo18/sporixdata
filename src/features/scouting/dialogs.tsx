@@ -99,12 +99,11 @@ export function EventEditor({ match, event, onClose, onSave, onDelete }: EventEd
     event.type === 'action' ? (event.playerId ?? UNKNOWN) : UNKNOWN,
   );
   const [kind, setKind] = useState<string>(event.type === 'action' ? (event.kind ?? NONE) : NONE);
+  const zoned = event.type === 'action' || event.type === 'opponentPoint';
   const [startZone, setStartZone] = useState<string>(
-    event.type === 'action' ? String(event.startZone ?? NONE) : NONE,
+    zoned ? String(event.startZone ?? NONE) : NONE,
   );
-  const [endZone, setEndZone] = useState<string>(
-    event.type === 'action' ? String(event.endZone ?? NONE) : NONE,
-  );
+  const [endZone, setEndZone] = useState<string>(zoned ? String(event.endZone ?? NONE) : NONE);
   const [how, setHow] = useState(event.type === 'opponentPoint' ? event.how : 'other');
 
   const allowedEvals = ALLOWED_EVALS[skill];
@@ -129,7 +128,14 @@ export function EventEditor({ match, event, onClose, onSave, onDelete }: EventEd
         ...(event.note !== undefined && { note: event.note }),
       });
     } else if (event.type === 'opponentPoint') {
-      onSave({ type: 'opponentPoint', how });
+      const sz = how === 'attack' ? toZone(startZone) : undefined;
+      const ez = how === 'attack' ? toZone(endZone) : undefined;
+      onSave({
+        type: 'opponentPoint',
+        how,
+        ...(sz && { startZone: sz }),
+        ...(ez && { endZone: ez }),
+      });
     }
   };
 
@@ -221,16 +227,36 @@ export function EventEditor({ match, event, onClose, onSave, onDelete }: EventEd
         </>
       )}
       {event.type === 'opponentPoint' && (
-        <Select
-          id="edit-how"
-          label="Cómo ganó el punto el rival"
-          value={how}
-          options={(['attack', 'serve', 'block', 'other'] as const).map((h) => ({
-            value: h,
-            label: HOW_LABELS[h],
-          }))}
-          onChange={setHow}
-        />
+        <>
+          <Select
+            id="edit-how"
+            label="Cómo ganó el punto el rival"
+            value={how}
+            options={(['attack', 'serve', 'block', 'other'] as const).map((h) => ({
+              value: h,
+              label: HOW_LABELS[h],
+            }))}
+            onChange={setHow}
+          />
+          {how === 'attack' && (
+            <div className="grid grid-cols-2 gap-3">
+              <Select
+                id="edit-start"
+                label="Desde dónde atacó (cancha rival)"
+                value={startZone}
+                options={zoneOptions}
+                onChange={setStartZone}
+              />
+              <Select
+                id="edit-end"
+                label="Dónde cayó (nuestra cancha)"
+                value={endZone}
+                options={zoneOptions}
+                onChange={setEndZone}
+              />
+            </div>
+          )}
+        </>
       )}
       {!editable && <p className="text-slate-600">Este evento solo se puede borrar.</p>}
     </Modal>

@@ -39,11 +39,18 @@ type Dialog =
   | { type: 'sub' | 'libero' | 'timeout' | 'setter' | 'score' | 'lineup' | 'endSet' }
   | null;
 
-/** Zonas pendientes de la acción recién registrada (docs/03 §3, paso 4). */
+/**
+ * Zonas pendientes del evento recién registrado (docs/03 §3, pasos 4 y 5). `rival`: ataque del rival
+ * (desde la cancha rival hacia la nuestra); si no, saque o ataque nuestro.
+ */
 interface ZoneStep {
   eventId: string;
   step: 'start' | 'end';
+  rival: boolean;
 }
+
+/** Nombres de los atacantes rivales en las zonas de la red (docs/01 §12). */
+const RIVAL_ATTACKERS: Partial<Record<Zone, string>> = { 4: 'Punta', 3: 'Central', 2: 'Opuesto' };
 
 /** Ignora los atajos de teclado cuando se escribe en otro campo (no en el código rápido). */
 const isTypingElsewhere = (target: EventTarget | null) =>
@@ -295,18 +302,26 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
       evaluation,
       ...(selection.kind && { kind: selection.kind }),
     });
-    // Zonas siempre activas en saque y ataque: alimentan los mapas de calor.
-    setZoneStep(
-      selection.skill === 'S' || selection.skill === 'A'
-        ? { eventId: saved.id, step: 'start' }
-        : null,
-    );
+    // Zonas siempre activas en saque y ataque (y en la defensa fallada, que es un ataque rival que
+    // nos hizo punto): alimentan los mapas de calor.
+    const ours = selection.skill === 'S' || selection.skill === 'A';
+    const rival = selection.skill === 'D' && evaluation === '=';
+    setZoneStep(ours || rival ? { eventId: saved.id, step: 'start', rival } : null);
   };
+  const recordOpponentPoint = useCallback(
+    (how: 'attack' | 'serve' | 'block' | 'other') => {
+      const saved = record({ type: 'opponentPoint', how });
+      if (how === 'attack') setZoneStep({ eventId: saved.id, step: 'start', rival: true });
+    },
+    [record],
+  );
 
   const zoneEvent = zoneStep ? match.events.find((e) => e.id === zoneStep.eventId) : undefined;
-  const activeZoneStep = zoneStep && zoneEvent?.type === 'action' ? zoneStep : null;
+  const zoned = zoneEvent?.type === 'action' || zoneEvent?.type === 'opponentPoint';
+  const activeZoneStep = zoneStep && zoned ? zoneStep : null;
   const pickZone = (zone: Zone) => {
-    if (!activeZoneStep || zoneEvent?.type !== 'action') return;
+    if (!activeZoneStep || !zoneEvent) return;
+    if (zoneEvent.type !== 'action' && zoneEvent.type !== 'opponentPoint') return;
     const { id: _id, ts: _ts, ...rest } = zoneEvent;
     if (activeZoneStep.step === 'start') {
       updateEvent(zoneEvent.id, { ...rest, startZone: zone });
@@ -316,9 +331,25 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
       setZoneStep(null);
     }
   };
+  // Saque o ataque nuestro: de nuestra cancha a la rival; ataque rival: al revés.
+  const pickOurs =
+    activeZoneStep !== null && (activeZoneStep.step === 'start') !== activeZoneStep.rival;
   const zonePick: ZonePick = activeZoneStep
-    ? { court: activeZoneStep.step === 'start' ? 'ours' : 'theirs', onPick: pickZone }
+    ? {
+        court: pickOurs ? 'ours' : 'theirs',
+        onPick: pickZone,
+        ...(activeZoneStep.rival && activeZoneStep.step === 'start' && { labels: RIVAL_ATTACKERS }),
+      }
     : null;
+  const zonePrompt = !activeZoneStep
+    ? ''
+    : activeZoneStep.rival
+      ? activeZoneStep.step === 'start'
+        ? 'Ataque rival: toca desde dónde atacó'
+        : 'Ataque rival: toca dónde cayó en nuestra cancha'
+      : activeZoneStep.step === 'start'
+        ? 'Toca la zona de inicio en nuestra cancha'
+        : 'Toca la zona donde cayó en la cancha rival';
 
   const runCommand = useCallback(
     (command: ParsedCommand) => {
@@ -330,7 +361,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
           record({ type: 'opponentError' });
           return;
         case 'opponentPoint':
-          record({ type: 'opponentPoint', how: command.how });
+          recordOpponentPoint(command.how);
           return;
         case 'action': {
           const { type: _t, ...action } = command;
@@ -338,7 +369,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
         }
       }
     },
-    [record, undo],
+    [record, recordOpponentPoint, undo],
   );
 
   const parsed = code.trim() === '' ? null : parseCode(code, match);
@@ -392,7 +423,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
   const compact = useMediaQuery(SHORT_LANDSCAPE);
   const beach = match.modality === 'beach';
   const controlClass = compact
-    ? 'min-h-12 w-full px-1 text-xs whitespace-nowrap'
+    ? 'h-full min-h-12 w-full px-1 text-xs whitespace-nowrap'
     : 'min-h-14 w-full';
   const scoreEl = (
     <>
@@ -425,11 +456,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
     <>
       {activeZoneStep && (
         <div className="flex items-center gap-3 rounded-lg bg-blue-50 px-3 py-2" role="status">
-          <span className="flex-1 font-semibold text-brand-blue">
-            {activeZoneStep.step === 'start'
-              ? 'Toca la zona de inicio en nuestra cancha'
-              : 'Toca la zona donde cayó en la cancha rival'}
-          </span>
+          <span className="flex-1 font-semibold text-brand-blue">{zonePrompt}</span>
           <Button
             variant="secondary"
             onClick={() =>
@@ -451,7 +478,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
   );
   const skillEl = (
     <>
-      <div className="flex flex-wrap items-start gap-4">
+      <div className="w-full">
         <SkillBar
           skill={selection.skill}
           kind={selection.kind}
@@ -514,7 +541,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
                     role="menuitem"
                     className="min-h-11 rounded px-3 text-left hover:bg-slate-100"
                     onClick={() => {
-                      record({ type: 'opponentPoint', how });
+                      recordOpponentPoint(how);
                       setOpponentMenu(false);
                     }}
                   >
@@ -575,7 +602,11 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
   const controlsEl = (
     <>
       <div
-        className={compact ? 'grid grid-cols-4 gap-1.5' : 'grid grid-cols-3 gap-2'}
+        className={
+          compact
+            ? 'grid min-h-0 flex-1 auto-rows-fr grid-cols-4 gap-1.5'
+            : `grid gap-2 ${beach ? 'grid-cols-2' : 'grid-cols-3'}`
+        }
         role="toolbar"
         aria-label="Controles del set"
       >
@@ -615,7 +646,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
         >
           ✋ Tiempo
         </Button>
-        <div className="relative">
+        <div className="relative h-full">
           <Button
             variant="secondary"
             aria-expanded={moreMenu}
@@ -651,7 +682,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
             variant="secondary"
             aria-expanded={eventsOpen}
             onClick={() => setEventsOpen(true)}
-            className={controlClass}
+            className={`${controlClass} ${beach ? 'col-span-4' : 'col-span-2'}`}
           >
             Eventos
           </Button>
@@ -664,7 +695,7 @@ function Recorder({ match, state }: { match: Match; state: MatchState }) {
     <div
       className={
         compact
-          ? 'flex h-[calc(100dvh-3.75rem)] flex-col gap-1.5'
+          ? 'flex h-[calc(100dvh-0.75rem)] flex-col gap-1.5'
           : 'grid gap-4 lg:grid-cols-[1fr_18rem]'
       }
     >

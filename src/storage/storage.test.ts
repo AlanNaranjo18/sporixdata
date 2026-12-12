@@ -33,6 +33,7 @@ const allEvents: MatchEvent[] = [
     note: 'x',
   },
   { id: 'c', ts: TS, type: 'opponentPoint', how: 'block' },
+  { id: 'c2', ts: TS, type: 'opponentPoint', how: 'attack', startZone: 4, endZone: 5 },
   { id: 'd', ts: TS, type: 'opponentError' },
   { id: 'e', ts: TS, type: 'substitution', outId: '1', inId: '8' },
   { id: 'f', ts: TS, type: 'liberoIn', liberoId: '7', replacedId: '5' },
@@ -135,6 +136,10 @@ describe('matchStorage', () => {
         firstServe: 'us',
         lineup: ['1', '2', '3', '4', '5'],
       },
+    ],
+    [
+      'punto rival con zona 10',
+      { id: 'z', ts: TS, type: 'opponentPoint', how: 'attack', endZone: 10 },
     ],
     ['setEnd sin motivo', { id: 'z', ts: TS, type: 'setEnd' }],
     ['marcador no entero', { id: 'z', ts: TS, type: 'scoreCorrection', us: 1.5, them: 0 }],

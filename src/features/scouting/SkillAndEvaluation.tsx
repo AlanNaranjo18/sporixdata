@@ -25,11 +25,22 @@ interface SkillBarProps {
   onKind: (kind: Kind | undefined) => void;
 }
 
+/** Nombres cortos para los botones estrechos del celular en horizontal. */
+const SKILL_SHORT: Record<Skill, string> = {
+  S: 'Saque',
+  R: 'Recep.',
+  E: 'Armado',
+  A: 'Ataque',
+  B: 'Bloqueo',
+  D: 'Defensa',
+  F: 'Fácil',
+};
+
 export function SkillBar({ skill, kind, onSkill, onKind }: SkillBarProps) {
   const kinds = KINDS_BY_SKILL[skill];
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Fundamento">
+    <div className="flex flex-col gap-2 short:gap-1.5">
+      <div className="grid grid-cols-7 gap-2 short:gap-1.5" role="group" aria-label="Fundamento">
         {SKILLS.map((s) => (
           <button
             key={s}
@@ -37,26 +48,29 @@ export function SkillBar({ skill, kind, onSkill, onKind }: SkillBarProps) {
             aria-label={SKILL_LABELS[s]}
             aria-pressed={s === skill}
             onClick={() => onSkill(s)}
-            className={`flex h-14 min-w-14 flex-col short:h-12 short:min-w-12 short:px-1 items-center justify-center rounded-xl border-2 px-2 font-bold transition ${
+            className={`flex h-14 min-w-0 flex-col items-center justify-center rounded-xl border-2 px-1 font-bold transition short:h-12 ${
               s === skill
                 ? 'border-transparent brand-gradient text-white shadow-md shadow-brand-blue/30'
                 : 'border-slate-200 bg-white text-brand-ink hover:border-brand-sky'
             }`}
           >
             <span className="text-lg leading-none">{s}</span>
-            <span className="text-[10px] font-medium leading-tight">{SKILL_LABELS[s]}</span>
+            <span className="max-w-full truncate text-[10px] leading-tight font-medium">
+              <span className="short:hidden">{SKILL_LABELS[s]}</span>
+              <span className="hidden short:inline">{SKILL_SHORT[s]}</span>
+            </span>
           </button>
         ))}
       </div>
-      {kinds.length > 0 && (
+      {kinds.length === 0 ? (
+        <div className="min-h-11" aria-hidden="true" />
+      ) : (
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
           aria-label={`Tipo de ${SKILL_LABELS[skill].toLowerCase()} (opcional)`}
         >
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Tipo
-          </span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">Tipo</span>
           {kinds.map((k) => (
             <button
               key={k}

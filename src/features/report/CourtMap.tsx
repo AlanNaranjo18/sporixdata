@@ -28,11 +28,24 @@ const center = (grid: Zone[][], zone: Zone, offsetX: number): [number, number] =
 const tableValues = (v: readonly number[]) => v.join(' ');
 
 /**
- * Cancha horizontal en SVG (docs/03 §6): nosotros a la izquierda con las zonas de inicio, rival a la
- * derecha con el mapa de calor por zona de destino, y trayectorias curvas inicio → destino.
+ * Cancha horizontal en SVG (docs/03 §6): nosotros a la izquierda, rival a la derecha. El calor va en
+ * la cancha de destino y las trayectorias son curvas inicio → destino. Normal: de nuestra cancha a la
+ * rival (saque y ataque); `rival`: ataques del rival, de su cancha a la nuestra (docs/01 §12).
  */
-export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
+export function CourtMap({
+  map,
+  color,
+  rival = false,
+}: {
+  map: ZoneMap;
+  color: string;
+  rival?: boolean;
+}) {
   const uid = useId().replace(/:/g, '');
+  const source = rival ? { grid: THEIR_ZONES, x0: HALF } : { grid: OUR_ZONES, x0: 0 };
+  const target = rival ? { grid: OUR_ZONES, x0: 0 } : { grid: THEIR_ZONES, x0: HALF };
+  const dir = rival ? -1 : 1;
+  const where = rival ? 'Dónde nos atacaron en nuestra cancha' : 'Destinos en la cancha rival';
   const dots = (count: number) => dotsFor(count, map.maxHeat);
   const arrows = mainArrows(map.arrows);
   const maxArrow = Math.max(1, ...map.arrows.map((a) => a.count));
@@ -46,7 +59,7 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
       viewBox={`${-PAD} ${-PAD} ${HALF * 2 + PAD * 2} ${HALF + PAD * 2}`}
       className="w-full overflow-hidden rounded-2xl"
       role="img"
-      aria-label={`Destinos en la cancha rival: ${summary || 'sin datos'}`}
+      aria-label={`${where}: ${summary || 'sin datos'}`}
     >
       <defs>
         <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="0" y2="1">
@@ -71,7 +84,7 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
           </feComponentTransfer>
         </filter>
         <clipPath id={`${uid}-rival`}>
-          <rect x={HALF} y={0} width={HALF} height={HALF} />
+          <rect x={target.x0} y={0} width={HALF} height={HALF} />
         </clipPath>
         <marker
           id={`${uid}-head`}
@@ -99,11 +112,11 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
       {/* Zona de ataque (junto a la red), un tono más oscuro */}
       <rect x={HALF - CELL} y={0} width={CELL * 2} height={HALF} fill={SAND_FRONT} />
 
-      {OUR_ZONES.map((row, r) =>
+      {source.grid.map((row, r) =>
         row.map((zone, c) => (
           <text
             key={`o${zone}`}
-            x={c * CELL + CELL / 2}
+            x={source.x0 + c * CELL + CELL / 2}
             y={r * CELL + CELL / 2 + 6}
             textAnchor="middle"
             fontSize={17}
@@ -150,12 +163,12 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
       ))}
       <rect x={0} y={0} width={HALF * 2} height={HALF} fill="none" stroke={LINE} strokeWidth={5} />
 
-      {/* Mapa térmico sobre la cancha rival */}
+      {/* Mapa térmico sobre la cancha de destino */}
       <g clipPath={`url(#${uid}-rival)`} filter={`url(#${uid}-thermal)`}>
-        {THEIR_ZONES.map((row, r) =>
+        {target.grid.map((row, r) =>
           row.map((zone, c) =>
             heatPoints(
-              HALF + c * CELL + CELL / 2,
+              target.x0 + c * CELL + CELL / 2,
               r * CELL + CELL / 2,
               dots(map.heat[zone]),
               zone,
@@ -166,11 +179,11 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
         )}
       </g>
 
-      {/* Zonas rivales (el conteo va en el título de cada zona y en el resumen) */}
-      {THEIR_ZONES.map((row, r) =>
+      {/* Zonas de destino (el conteo va en el título de cada zona y en el resumen) */}
+      {target.grid.map((row, r) =>
         row.map((zone, c) => {
           const count = map.heat[zone];
-          const x = HALF + c * CELL + CELL / 2;
+          const x = target.x0 + c * CELL + CELL / 2;
           const y = r * CELL + CELL / 2;
           return (
             <g key={`t${zone}`} data-testid={`heat-${zone}`} data-count={count}>
@@ -208,9 +221,9 @@ export function CourtMap({ map, color }: { map: ZoneMap; color: string }) {
 
       {/* Trayectorias: curvas con degradado (tenue al salir, intenso al llegar) */}
       {arrows.map((a) => {
-        const [x1, y1] = center(OUR_ZONES, a.from, 0);
-        const [x2, y2] = center(THEIR_ZONES, a.to, HALF);
-        const tx = x2 - 16;
+        const [x1, y1] = center(source.grid, a.from, source.x0);
+        const [x2, y2] = center(target.grid, a.to, target.x0);
+        const tx = x2 - 16 * dir;
         const ty = y2 - 8;
         const cx = (x1 + x2) / 2;
         const cy = Math.min(y1, y2) - 70;

@@ -26,7 +26,11 @@ function hexToRgb(hex: string): [number, number, number] {
  * Dibuja en un canvas el mapa de calor con trayectorias, igual al de la pestaña Mapas, y lo devuelve
  * como PNG en `data:`. `null` si el navegador no puede dibujar (p. ej. en las pruebas).
  */
-export function courtImage(map: ZoneMap, color: string): string | null {
+export function courtImage(map: ZoneMap, color: string, rival = false): string | null {
+  // Normal: de nuestra cancha a la rival; `rival`: de la cancha rival a la nuestra (como CourtMap).
+  const source = rival ? { grid: THEIR_ZONES, x0: HALF } : { grid: OUR_ZONES, x0: 0 };
+  const target = rival ? { grid: OUR_ZONES, x0: 0 } : { grid: THEIR_ZONES, x0: HALF };
+  const dir = rival ? -1 : 1;
   if (typeof document === 'undefined') return null;
   const width = (HALF * 2 + PAD * 2) * SCALE;
   const height = (HALF + PAD * 2) * SCALE;
@@ -49,13 +53,13 @@ export function courtImage(map: ZoneMap, color: string): string | null {
   ctx.fillStyle = '#e5ad78';
   ctx.fillRect(HALF - CELL, 0, CELL * 2, HALF);
 
-  // Mapa térmico de la cancha rival (calculado píxel a píxel: igual en todos los navegadores).
+  // Mapa térmico de la cancha de destino (calculado píxel a píxel: igual en todos los navegadores).
   const points: [number, number][] = [];
-  THEIR_ZONES.forEach((row, r) =>
+  target.grid.forEach((row, r) =>
     row.forEach((zone, c) => {
       points.push(
         ...heatPoints(
-          HALF + c * CELL + CELL / 2 - HALF,
+          c * CELL + CELL / 2,
           r * CELL + CELL / 2,
           dotsFor(map.heat[zone], map.maxHeat),
           zone,
@@ -73,7 +77,7 @@ export function courtImage(map: ZoneMap, color: string): string | null {
     const image = hctx.createImageData(heatW, heatH);
     image.data.set(thermalPixels(points, heatW, heatH, SCALE));
     hctx.putImageData(image, 0, 0);
-    ctx.drawImage(heat, HALF, 0, HALF, HALF);
+    ctx.drawImage(heat, target.x0, 0, HALF, HALF);
   }
 
   // Líneas: rejilla, líneas de 3 m (punteadas por fuera) y contorno.
@@ -151,9 +155,9 @@ export function courtImage(map: ZoneMap, color: string): string | null {
   const [cr, cg, cb] = hexToRgb(color);
   ctx.lineCap = 'round';
   for (const a of arrows) {
-    const [x1, y1] = center(OUR_ZONES, a.from, 0);
-    const [x2, y2] = center(THEIR_ZONES, a.to, HALF);
-    const tx = x2 - 16;
+    const [x1, y1] = center(source.grid, a.from, source.x0);
+    const [x2, y2] = center(target.grid, a.to, target.x0);
+    const tx = x2 - 16 * dir;
     const ty = y2 - 8;
     const cx = (x1 + x2) / 2;
     const cy = Math.min(y1, y2) - 70;

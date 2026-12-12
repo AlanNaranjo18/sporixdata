@@ -1,17 +1,26 @@
 import type { ZoneShare } from '@/domain/reports/attackStats';
 import { formatPct } from '@/domain/reports/format';
+import type { Zone } from '@/domain/types';
 
-/** Barras de % por zona de inicio (distribución del armador). */
-export function ZoneBars({ zones }: { zones: ZoneShare[] }) {
-  if (zones.length === 0) return <p className="text-sm text-slate-500">Sin ataques.</p>;
+const zoneLabel = (zone: Zone | null) => (zone === null ? 'Sin zona' : `Zona ${zone}`);
+
+/** Barras de % por zona de inicio (distribución del armador o atacante del rival). */
+export function ZoneBars({
+  zones,
+  label = zoneLabel,
+  empty = 'Sin ataques.',
+}: {
+  zones: ZoneShare[];
+  label?: (zone: Zone | null) => string;
+  empty?: string;
+}) {
+  if (zones.length === 0) return <p className="text-sm text-slate-500">{empty}</p>;
   return (
     <ul className="flex flex-col gap-2">
       {zones.map((z) => (
         <li key={z.zone ?? 'none'}>
           <div className="flex justify-between text-sm">
-            <span className="font-semibold text-brand-ink">
-              {z.zone === null ? 'Sin zona' : `Zona ${z.zone}`}
-            </span>
+            <span className="font-semibold text-brand-ink">{label(z.zone)}</span>
             <span className="font-semibold tabular-nums text-brand-ink">
               {formatPct(z.share)} <span className="text-slate-400">({z.count})</span>
             </span>

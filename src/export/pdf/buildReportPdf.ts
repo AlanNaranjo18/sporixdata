@@ -5,15 +5,16 @@ import type { ReceptionQuality, ZoneShare } from '@/domain/reports/attackStats';
 import type { AttackLine } from '@/domain/reports/counts';
 import { filterActions, filterRallies } from '@/domain/reports/filter';
 import { EMPTY, formatEff, formatPct, ratio } from '@/domain/reports/format';
-import { zoneMap } from '@/domain/reports/maps';
+import { rivalAttacks, zoneMap } from '@/domain/reports/maps';
 import { playerPerformance, playerStats, type PlayerLine } from '@/domain/reports/playerStats';
 import { progression, type ScorePoint } from '@/domain/reports/progression';
 import { pointOrigin, scoreBySet, sideoutBreak, type WonOf } from '@/domain/reports/teamStats';
-import type { Match, MatchState, Player, PointType } from '@/domain/types';
+import type { Match, MatchState, Player, PointType, Zone } from '@/domain/types';
 import { playerName, POINT_TYPE_LABELS, teamName } from '@/features/scouting/labels';
+import { attackerLabel, MAP_COLORS, MAP_LABELS, type MapSkill } from '@/features/report/mapLabels';
 import { COURT_IMAGE_RATIO, courtImage } from './courtImage';
 
-export type PdfPart = 'stats' | 'attack' | 'serve' | 'players';
+export type PdfPart = 'stats' | 'attack' | 'serve' | 'rival' | 'players';
 
 export interface PdfOptions {
   parts: readonly PdfPart[];
@@ -38,7 +39,6 @@ const GREEN = '#15803d';
 const SLATE = '#64748b';
 const LINE = '#dde6f0';
 const MIST = '#eef4fb';
-const MAP_COLORS = { A: '#ef4444', S: '#0b74de' } as const;
 
 /**
  * Helvetica del PDF solo trae Latin-1: los caracteres de fuera (raya, menos, flecha…) se cambian
@@ -237,14 +237,21 @@ class Writer {
   }
 
   /** Barras horizontales con el % de cada zona (distribución del armador). */
-  zoneBars(zones: ZoneShare[], x: number, y: number, w: number): number {
+  zoneBars(
+    zones: ZoneShare[],
+    x: number,
+    y: number,
+    w: number,
+    label: (zone: Zone | null) => string = (z) => (z === null ? 'Sin zona' : `Zona ${z}`),
+    empty = 'Sin ataques.',
+  ): number {
     const { doc } = this;
     if (zones.length === 0) {
-      this.text('Sin ataques.', x, y + 3, { size: 8.5, color: SLATE });
+      this.text(empty, x, y + 3, { size: 8.5, color: SLATE });
       return y + 6;
     }
     for (const z of zones) {
-      this.text(z.zone === null ? 'Sin zona' : `Zona ${z.zone}`, x, y + 2, {
+      this.text(label(z.zone), x, y + 2, {
         size: 8.5,
         bold: true,
       });
@@ -654,13 +661,14 @@ function mapPage(
   w: Writer,
   state: MatchState,
   setNumber: number | null,
-  skill: 'A' | 'S',
+  skill: MapSkill,
   first: boolean,
 ) {
   const { match } = w;
   const actions = filterActions(state.actions, { setNumber, rotation: null });
-  const map = zoneMap(actions, { skill, playerId: null });
-  const label = skill === 'A' ? 'Ataque' : 'Saque';
+  const rival = skill === 'rival' ? rivalAttacks(match, state, setNumber) : null;
+  const map = rival?.map ?? zoneMap(actions, { skill: skill === 'S' ? 'S' : 'A', playerId: null });
+  const label = MAP_LABELS[skill];
   w.page(
     'Mapas',
     `${setNumber === null ? 'Todos los sets' : `Set ${setNumber}`} · ${label}`,
@@ -669,22 +677,29 @@ function mapPage(
   const bw = 200;
   // Alto justo para la cancha y la línea de totales.
   const boxH = 10 + 4 + (bw - 8) / COURT_IMAGE_RATIO + 10;
-  let cy = w.box(M, TOP, bw, boxH, `${label}: destino y trayectorias`);
-  w.text(`${teamName(match).toUpperCase()} (zona de inicio)`, M + bw / 4, cy + 1, {
-    size: 7.5,
-    bold: true,
-    color: SLATE,
-    align: 'center',
-  });
-  w.text(`${match.opponentName.toUpperCase()} (zona de destino)`, M + (3 * bw) / 4, cy + 1, {
-    size: 7.5,
-    bold: true,
-    color: SLATE,
-    align: 'center',
-  });
+  let cy = w.box(
+    M,
+    TOP,
+    bw,
+    boxH,
+    rival ? 'Ataque rival: dónde nos hacen punto' : `${label}: destino y trayectorias`,
+  );
+  const heading = { size: 7.5, bold: true, color: SLATE, align: 'center' } as const;
+  w.text(
+    `${teamName(match).toUpperCase()} (${rival ? 'dónde cayó' : 'zona de inicio'})`,
+    M + bw / 4,
+    cy + 1,
+    heading,
+  );
+  w.text(
+    `${match.opponentName.toUpperCase()} (${rival ? 'desde dónde atacó' : 'zona de destino'})`,
+    M + (3 * bw) / 4,
+    cy + 1,
+    heading,
+  );
   const iw = bw - 8;
   const ih = iw / COURT_IMAGE_RATIO;
-  const image = courtImage(map, MAP_COLORS[skill]);
+  const image = courtImage(map, MAP_COLORS[skill], rival !== null);
   if (image) w.doc.addImage(image, 'PNG', M + 4, cy + 4, iw, ih);
   else {
     w.doc.setFillColor('#9fd6f5');
@@ -693,16 +708,22 @@ function mapPage(
   cy += 4 + ih + 5;
   const withZone = map.total - map.withoutZone;
   const trajectories = map.arrows.reduce((n, a) => n + a.count, 0);
+  const noun = skill === 'S' ? 'saques' : skill === 'A' ? 'ataques' : 'ataques del rival con punto';
   w.text(
-    `${map.total} ${skill === 'A' ? 'ataques' : 'saques'} · ${withZone} con zona de destino · ${trajectories} con trayectoria completa`,
+    `${map.total} ${noun} · ${withZone} con zona de ${rival ? 'caída' : 'destino'} · ${trajectories} con trayectoria completa`,
     M + 4,
     cy,
     { size: 8.5, color: SLATE },
   );
   const rx = M + bw + 4;
   const rw = W - M - rx;
-  cy = w.box(rx, TOP, rw, boxH, 'Distribución del armador');
-  w.zoneBars(setterDistribution(actions).all, rx + 4, cy, rw - 8);
+  if (rival) {
+    cy = w.box(rx, TOP, rw, boxH, 'Atacante del rival');
+    w.zoneBars(rival.attackers, rx + 4, cy, rw - 8, attackerLabel, 'Sin ataques del rival.');
+  } else {
+    cy = w.box(rx, TOP, rw, boxH, 'Distribución del armador');
+    w.zoneBars(setterDistribution(actions).all, rx + 4, cy, rw - 8);
+  }
 }
 
 // ── Jugadores ─────────────────────────────────────────────────────────────────
@@ -827,6 +848,8 @@ function playerPage(w: Writer, state: MatchState, player: Player, first: boolean
   });
 }
 
+const PART_SKILL = { attack: 'A', serve: 'S', rival: 'rival' } as const;
+
 // ── Documento ─────────────────────────────────────────────────────────────────
 
 /** Arma el PDF del reporte (A4 horizontal). Devuelve el documento de jsPDF. */
@@ -845,8 +868,8 @@ export async function buildReportDoc(
   let first = true;
   for (const part of options.parts) {
     if (part === 'stats') statsPages(w, state, options.setNumber, first);
-    else if (part === 'attack' || part === 'serve')
-      mapPage(w, state, options.setNumber, part === 'attack' ? 'A' : 'S', first);
+    else if (part === 'attack' || part === 'serve' || part === 'rival')
+      mapPage(w, state, options.setNumber, PART_SKILL[part], first);
     else {
       const withActions = new Set(state.actions.map((a) => a.event.playerId));
       const players = [...match.players]

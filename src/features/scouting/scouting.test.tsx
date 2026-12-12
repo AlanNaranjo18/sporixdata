@@ -297,6 +297,34 @@ describe('Registro desde la interfaz', () => {
     expect(screen.queryByText('Toca la zona de inicio en nuestra cancha')).not.toBeInTheDocument();
   });
 
+  it('ataque rival: desde dónde atacó (cancha rival) y dónde cayó (nuestra cancha)', async () => {
+    startMatch('us');
+    const user = userEvent.setup();
+    renderScouting();
+    await user.click(screen.getByRole('button', { name: 'Elegir cómo ganó el punto el rival' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Punto rival: ataque' }));
+    expect(screen.getByText('Ataque rival: toca desde dónde atacó')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Zona 4 (cancha rival), Punta' }));
+    expect(screen.getByText('Ataque rival: toca dónde cayó en nuestra cancha')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Zona 5 (nuestra cancha)' }));
+    const last = useMatchStore.getState().match?.events.at(-1);
+    expect(last).toMatchObject({ type: 'opponentPoint', how: 'attack', startZone: 4, endZone: 5 });
+
+    // Defensa fallada: mismo paso de zonas del ataque rival.
+    await skipZones(user);
+    await user.click(skillButton('D'));
+    await user.click(evalButton('='));
+    expect(screen.getByText('Ataque rival: toca desde dónde atacó')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Zona 2 (cancha rival), Opuesto' }));
+    await user.click(screen.getByRole('button', { name: 'Zona 1 (nuestra cancha)' }));
+    expect(state()?.actions.at(-1)?.event).toMatchObject({ skill: 'D', startZone: 2, endZone: 1 });
+
+    // Punto rival de saque: no pide zonas.
+    await user.click(screen.getByRole('button', { name: 'Elegir cómo ganó el punto el rival' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Punto rival: saque' }));
+    expect(screen.queryByRole('button', { name: 'Omitir' })).not.toBeInTheDocument();
+  });
+
   it('editar y borrar un evento desde el panel', async () => {
     startMatch('us');
     const user = userEvent.setup();

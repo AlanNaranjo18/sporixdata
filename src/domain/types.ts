@@ -57,7 +57,14 @@ export type MatchEvent =
       endZone?: Zone;
       note?: string;
     })
-  | (EventBase & { type: 'opponentPoint'; how: 'attack' | 'serve' | 'block' | 'other' })
+  | (EventBase & {
+      type: 'opponentPoint';
+      how: 'attack' | 'serve' | 'block' | 'other';
+      /** Solo con `attack` (docs/01 §12): zona de la cancha rival desde donde atacó. */
+      startZone?: Zone;
+      /** Solo con `attack`: zona de nuestra cancha donde cayó. */
+      endZone?: Zone;
+    })
   | (EventBase & { type: 'opponentError' })
   | (EventBase & { type: 'substitution'; outId: string; inId: string })
   | (EventBase & { type: 'liberoIn'; liberoId: string; replacedId: string })

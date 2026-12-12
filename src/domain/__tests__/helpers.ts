@@ -91,11 +91,15 @@ export function act(
 
 export const er = (): MatchEvent => ({ id: nextId(), ts: TS, type: 'opponentError' });
 
-export const pr = (how: 'attack' | 'serve' | 'block' | 'other' = 'other'): MatchEvent => ({
+export const pr = (
+  how: 'attack' | 'serve' | 'block' | 'other' = 'other',
+  zones: { startZone?: Zone; endZone?: Zone } = {},
+): MatchEvent => ({
   id: nextId(),
   ts: TS,
   type: 'opponentPoint',
   how,
+  ...zones,
 });
 
 export const sub = (outId: string, inId: string): MatchEvent => ({

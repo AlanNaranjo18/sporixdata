@@ -9,7 +9,12 @@ const CHIP =
 const SELECTED =
   'scale-105 border-brand-sky bg-white text-brand-blue shadow-[0_0_0_5px_rgb(10_166_220/0.3),0_0_22px_rgb(10_166_220/0.7)]';
 
-export type ZonePick = { court: 'ours' | 'theirs'; onPick: (zone: Zone) => void } | null;
+export type ZonePick = {
+  court: 'ours' | 'theirs';
+  onPick: (zone: Zone) => void;
+  /** Nombre corto bajo el número de algunas zonas (p. ej. atacantes rivales). */
+  labels?: Partial<Record<Zone, string>>;
+} | null;
 
 interface CourtProps {
   match: Match;
@@ -23,10 +28,12 @@ function Half({
   zones,
   label,
   pick,
+  names = {},
 }: {
   zones: Zone[][];
   label: string;
   pick: ((z: Zone) => void) | null;
+  names?: Partial<Record<Zone, string>> | undefined;
 }) {
   return (
     <div className="grid h-full grid-cols-3 grid-rows-3" aria-label={label} role="group">
@@ -36,10 +43,15 @@ function Half({
             key={zone}
             type="button"
             onClick={() => pick(zone)}
-            aria-label={`Zona ${zone} (${label})`}
-            className="relative border border-dashed border-brand-ink/20 bg-brand-sky/15 text-2xl font-bold text-brand-blue transition hover:bg-brand-sky/35"
+            aria-label={`Zona ${zone} (${label})${names[zone] ? `, ${names[zone]}` : ''}`}
+            className="relative flex flex-col items-center justify-center border border-dashed border-brand-ink/20 bg-brand-sky/15 text-2xl leading-none font-bold text-brand-blue transition hover:bg-brand-sky/35"
           >
             {zone}
+            {names[zone] && (
+              <span className="mt-0.5 text-[11px] font-semibold tracking-wide uppercase short:text-[10px]">
+                {names[zone]}
+              </span>
+            )}
           </button>
         ) : (
           <div
@@ -84,6 +96,7 @@ export function Court({ match, state, selectedPlayerId, onSelectPlayer, zonePick
               zones={THEIR_ZONES}
               label="cancha rival"
               pick={zonePick?.court === 'theirs' ? zonePick.onPick : null}
+              names={zonePick?.court === 'theirs' ? zonePick.labels : undefined}
             />
           </div>
         </div>

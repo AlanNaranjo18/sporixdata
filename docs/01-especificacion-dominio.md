@@ -51,7 +51,7 @@ Colores: `#` verde fuerte, `+` verde claro, `!` gris, `-` naranja, `/` morado, `
 | Acción S#, A# o B# | `us` |
 | Acción con `=` (cualquier fundamento) o A/ | `them` |
 | `opponentError` | `us` |
-| `opponentPoint {how}` (`how`: `attack`, `serve`, `block`, `other`) | `them` |
+| `opponentPoint {how}` (`how`: `attack`, `serve`, `block`, `other`; con `attack`, zonas opcionales: §12) | `them` |
 | Cualquier otra acción | nadie (el rally sigue) |
 
 **Rally:** al iniciar un set el rally está abierto. Un evento que da punto cierra el rally. Si el rally ya está cerrado,
@@ -176,6 +176,17 @@ Cancha vista desde nuestra línea de fondo, red arriba:
 ```
 
 `startZone` = desde dónde sale el balón; `endZone` = dónde cae (en la cancha rival para S y A). Ambas opcionales (`1..9`).
+
+**Ataques del rival** (decisión del usuario del 2026-12-12): del rival no se registran acciones, pero en los puntos que
+gana **atacando** se puede anotar de dónde vino y dónde cayó, para saber por dónde nos hacen daño. Vale para
+`opponentPoint {how: 'attack'}` y para la defensa fallada `D=`. En ambos, `startZone` es la zona de la **cancha rival**
+desde donde atacó (4 = punta, 3 = central, 2 = opuesto, 1/6/5/7/8/9 = zaguero) y `endZone` es la zona de **nuestra
+cancha** donde cayó o donde defendimos. Ambas opcionales. En `opponentPoint` con otro `how` se ignoran.
+
+| Reporte | Cálculo |
+| --- | --- |
+| Ataques del rival (mapa) | calor por `endZone` en nuestra cancha y flechas `startZone → endZone`, de los `opponentPoint(attack)` y `D=` del set elegido |
+| Atacante del rival | % de esos puntos por `startZone` (o "sin zona") |
 
 **Cancha rival:** cada cancha numera sus zonas vista desde **su propio** fondo (convención de DataVolley). La zona 1 del rival es
 su fondo derecho, que desde nuestro lado se ve a la izquierda y lejos de la red. En la vista horizontal de `docs/03`

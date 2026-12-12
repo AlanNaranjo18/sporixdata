@@ -5,13 +5,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { AppRoutes } from '@/app/AppRoutes';
 import { ROUTES } from '@/app/routes';
 import { e10Events } from '@/domain/__tests__/fixtures';
-import { act, INDOOR_PLAYERS } from '@/domain/__tests__/helpers';
+import { act, INDOOR_PLAYERS, pr } from '@/domain/__tests__/helpers';
 import type { MatchEvent } from '@/domain/types';
-import { saveFile } from '@/lib/saveFile';
+import { saveFile, shareMode } from '@/lib/saveFile';
 import { useMatchStore } from '@/store/matchStore';
 
 vi.mock('@/lib/saveFile', () => ({
   saveFile: vi.fn(() => Promise.resolve(true)),
+  shareMode: vi.fn(() => false),
   loadDataUrl: vi.fn(() => Promise.resolve(null)),
 }));
 
@@ -181,6 +182,7 @@ describe('Estadísticas', () => {
     expect(screen.getByTestId('pdf-stats')).toBeInTheDocument();
     expect(screen.getByTestId('pdf-attack')).toBeInTheDocument();
     expect(screen.getByTestId('pdf-serve')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-rival')).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: /Mapa de saque/ }));
     expect(screen.queryByTestId('pdf-serve')).not.toBeInTheDocument();
@@ -191,8 +193,20 @@ describe('Estadísticas', () => {
     expect(blob?.type).toBe('application/pdf');
     expect(filename).toMatch(/^sporixdata-\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.pdf$/);
 
+    // Celular: primero se genera y Compartir se abre con un segundo toque.
+    vi.mocked(shareMode).mockReturnValue(true);
+    vi.mocked(saveFile).mockClear();
+    await user.click(screen.getByRole('button', { name: '⬇ Descargar PDF' }));
+    const share = await screen.findByRole('button', { name: '📤 Guardar o compartir PDF' });
+    expect(saveFile).not.toHaveBeenCalled();
+    await user.click(share);
+    expect(await screen.findByText('PDF listo.')).toBeInTheDocument();
+    expect(saveFile).toHaveBeenCalledOnce();
+    vi.mocked(shareMode).mockReturnValue(false);
+
     await user.click(screen.getByRole('checkbox', { name: /Estadísticas/ }));
     await user.click(screen.getByRole('checkbox', { name: /Mapa de ataque/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Ataques del rival/ }));
     expect(screen.getByRole('button', { name: '⬇ Descargar PDF' })).toBeDisabled();
     expect(screen.getByText('Elige al menos una sección.')).toBeInTheDocument();
   });
@@ -241,14 +255,36 @@ describe('Mapas', () => {
     expect(screen.getByRole('img', { name: /zona 5: 1, zona 6: 1/ })).toBeInTheDocument();
   });
 
+  it('ataque rival: calor en nuestra cancha y atacante del rival', async () => {
+    seed([
+      pr('attack', { startZone: 4, endZone: 5 }),
+      act('D', 'n5', '=', { startZone: 4, endZone: 5 }),
+      pr('attack', { startZone: 2, endZone: 1 }),
+      pr('serve'),
+    ]);
+    const user = userEvent.setup();
+    renderAt(ROUTES.maps);
+    await user.selectOptions(screen.getByLabelText(/Fundamento/), 'Ataque rival');
+    expect(screen.queryByLabelText(/Jugador/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('heat-5')).toHaveAttribute('data-count', '2');
+    expect(screen.getByTestId('heat-1')).toHaveAttribute('data-count', '1');
+    expect(
+      screen.getByRole('img', { name: /Dónde nos atacaron en nuestra cancha/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('map-summary')).toHaveTextContent(
+      '3 ataques del rival con punto · 3 con zona de caída · 3 con trayectoria completa',
+    );
+    const who = screen.getByRole('region', { name: 'Atacante del rival' });
+    expect(who).toHaveTextContent('Punta (Z4)67 % (2)');
+    expect(who).toHaveTextContent('Opuesto (Z2)33 % (1)');
+  });
+
   it('sin zonas sugiere marcarlas; sin partido avisa', async () => {
     seed([act('S', 'n1', '+')]);
     const user = userEvent.setup();
     const view = renderAt(ROUTES.maps);
     await user.selectOptions(screen.getByLabelText(/Fundamento/), 'Saque');
-    expect(
-      screen.getByText(/Para ver el mapa, marca las zonas/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Para ver el mapa, marca las zonas/)).toBeInTheDocument();
     view.unmount();
     useMatchStore.getState().discardMatch();
     renderAt(ROUTES.maps);

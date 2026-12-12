@@ -55,6 +55,10 @@ con la flecha ▾ eliges si fue de ataque, saque, bloqueo u otro.
 **Zonas:** después de cada saque o ataque la app las pide sola. Toca dónde salió el balón en nuestra
 cancha y dónde cayó en la del rival. "Omitir" salta el paso.
 
+**Ataques del rival:** con "Punto rival ▾ → Ataque" o con una defensa fallada (`D =`), la app pregunta desde dónde
+atacó el rival (en su cancha; las zonas de la red dicen Punta, Central y Opuesto) y dónde cayó en nuestra cancha. En
+Mapas, "Ataque rival" muestra dónde nos hacen punto y quién nos ataca más.
+
 ## Código rápido (teclado)
 
 Escribe en "Código rápido" y presiona `Enter`. Debajo ves qué se va a registrar; si hay un error, sale en rojo.
@@ -117,7 +121,7 @@ Zonas vistas desde nuestro fondo, con la red arriba:
 - **Mapas:** dónde cayeron los saques o ataques y sus trayectorias, por set y por jugador. En el celular, gira el
   teléfono a horizontal para ver el mapa más grande.
 - **PDF:** en la pestaña "PDF" (o con "⬇ Descargar PDF" desde Estadísticas y Mapas) elige qué incluir
-  (estadísticas, mapa de ataque, mapa de saque) y el set, y toca "Descargar PDF". En la computadora el archivo se descarga solo; en el celular se abre
+  (estadísticas, mapa de ataque, mapa de saque, ataques del rival) y el set, y toca "Descargar PDF". En la computadora el archivo se descarga solo; en el celular se abre
   el menú Compartir: elige "Guardar en Archivos" o envíalo por WhatsApp o correo. Sale en A4 horizontal, con el logo
   y una sección por página.
 

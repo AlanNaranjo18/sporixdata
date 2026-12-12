@@ -248,3 +248,6 @@ Las Fases 3 y 4 siguen esperando la validación humana. El usuario pidió contin
 - Las zonas se piden siempre después de un saque o un ataque (se quitó el interruptor "Pedir zonas"): sin zonas el mapa de calor quedaba vacío. "Omitir" salta el paso y registrar otra acción cancela la zona pendiente.
 - Celular en horizontal: el registro ocupa toda la pantalla, sin la barra superior. Celular en vertical: se ven todas las pantallas menos el registro, que muestra "Gira el teléfono para registrar".
 - Las tablas de Jugadores y Plantilla ya no se salen del ancho en celular vertical.
+- Ataques del rival (decisión del usuario del 2026-12-12, `docs/01` §12): tras "Punto rival → Ataque" o `D=` se marca desde dónde atacó el rival (Punta, Central, Opuesto, Zaguero) y dónde cayó en nuestra cancha. En Mapas, "Ataque rival" muestra el calor en nuestra cancha y el panel "Atacante del rival"; también va en el PDF.
+- PDF en el celular: se genera primero y "Guardar o compartir PDF" abre Compartir con un toque nuevo (antes, tras unos segundos generando, el celular podía bloquear Compartir).
+- Pasada visual: Inicio con tarjetas simétricas, Partido nuevo en una tarjeta centrada de dos columnas, barra superior alineada con el contenido, pestañas parejas en vertical, fundamentos y controles del registro a lo ancho.

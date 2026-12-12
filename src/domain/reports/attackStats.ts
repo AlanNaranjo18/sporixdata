@@ -52,14 +52,19 @@ export interface ZoneShare {
 
 /** % de ataques por `startZone`; de mayor a menor, empate por zona y "sin zona" al final. */
 export function zoneShares(list: readonly EnrichedAction[]): ZoneShare[] {
+  return sharesByZone(list.map((a) => a.event.startZone));
+}
+
+/** % por zona (`undefined` = sin zona); de mayor a menor, empate por zona y "sin zona" al final. */
+export function sharesByZone(zones: readonly (Zone | undefined)[]): ZoneShare[] {
   const counts = new Map<Zone | null, number>();
-  for (const a of list) {
-    const z = a.event.startZone ?? null;
+  for (const zone of zones) {
+    const z = zone ?? null;
     counts.set(z, (counts.get(z) ?? 0) + 1);
   }
   const rank = (z: Zone | null) => (z === null ? 10 : z);
   return [...counts.entries()]
-    .map(([zone, count]) => ({ zone, count, share: count / list.length }))
+    .map(([zone, count]) => ({ zone, count, share: count / zones.length }))
     .sort((a, b) => b.count - a.count || rank(a.zone) - rank(b.zone));
 }
 

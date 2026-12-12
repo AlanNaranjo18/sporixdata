@@ -5,22 +5,16 @@ import { PageTitle } from '@/components/PageTitle';
 import { ROUTES } from '@/app/routes';
 import { setterDistribution } from '@/domain/reports/attackStats';
 import { filterActions } from '@/domain/reports/filter';
-import { zoneMap } from '@/domain/reports/maps';
+import { rivalAttacks, zoneMap } from '@/domain/reports/maps';
 import type { Match, MatchState } from '@/domain/types';
 import { playerName, teamName } from '@/features/scouting/labels';
 import { useMatchStore } from '@/store/matchStore';
 import { CourtMap } from './CourtMap';
+import { attackerLabel, MAP_COLORS, MAP_LABELS, SKILL_OPTIONS, type MapSkill } from './mapLabels';
 import { HelpTip } from './HelpTip';
 import { ExportButtons, FilterSelect, PrintHeader, Section } from './ReportControls';
 import { ZoneBars } from './ZoneBars';
 import { setOptions } from './setOptions';
-
-export type MapSkill = 'S' | 'A';
-const SKILL_OPTIONS: { value: MapSkill; label: string }[] = [
-  { value: 'A', label: 'Ataque' },
-  { value: 'S', label: 'Saque' },
-];
-const COLORS: Record<MapSkill, string> = { A: '#ef4444', S: '#0b74de' };
 
 /** `fixed`: el mapa va dentro del PDF, con ese set y fundamento y sin controles. */
 export function Maps({
@@ -43,7 +37,12 @@ export function Maps({
     () => filterActions(state.actions, { setNumber, rotation: null }),
     [state, setNumber],
   );
+  const rival = useMemo(
+    () => (skill === 'rival' ? rivalAttacks(match, state, setNumber) : null),
+    [skill, match, state, setNumber],
+  );
   const playerOptions = useMemo(() => {
+    if (skill === 'rival') return [];
     const ids = new Set(
       actions.filter((a) => a.event.skill === skill).map((a) => a.event.playerId),
     );
@@ -53,11 +52,13 @@ export function Maps({
   }, [actions, skill, match]);
   const activePlayer = playerOptions.some((o) => o.value === playerId) ? playerId : null;
   const map = useMemo(
-    () => zoneMap(actions, { skill, playerId: activePlayer }),
-    [actions, skill, activePlayer],
+    () =>
+      rival?.map ?? zoneMap(actions, { skill: skill === 'S' ? 'S' : 'A', playerId: activePlayer }),
+    [rival, actions, skill, activePlayer],
   );
   const distribution = useMemo(() => setterDistribution(actions), [actions]);
-  const skillLabel = skill === 'A' ? 'Ataque' : 'Saque';
+  const skillLabel = MAP_LABELS[skill];
+  const noun = skill === 'S' ? 'saques' : skill === 'A' ? 'ataques' : 'ataques del rival con punto';
   const filterText = `${setNumber === null ? 'Todos los sets' : `Set ${setNumber}`} · ${skillLabel}${
     activePlayer === null ? '' : ` · ${playerName(match, activePlayer)}`
   }`;
@@ -86,39 +87,66 @@ export function Maps({
             options={SKILL_OPTIONS}
             onChange={(v) => setSkill(v ?? 'A')}
           />
-          <FilterSelect
-            label="Jugador"
-            value={activePlayer}
-            options={playerOptions}
-            onChange={setPlayerId}
-          />
+          {skill !== 'rival' && (
+            <FilterSelect
+              label="Jugador"
+              value={activePlayer}
+              options={playerOptions}
+              onChange={setPlayerId}
+            />
+          )}
           <ExportButtons />
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem] print:grid-cols-[1fr_16rem]">
-        <Section title={`${skillLabel}: destino y trayectorias`}>
+        <Section
+          title={
+            skill === 'rival'
+              ? 'Ataque rival: dónde nos hacen punto'
+              : `${skillLabel}: destino y trayectorias`
+          }
+        >
           <div className="mb-2 grid grid-cols-2 text-center text-xs font-bold tracking-wider text-slate-500">
-            <span>{teamName(match).toUpperCase()} (zona de inicio)</span>
-            <span>{match.opponentName.toUpperCase()} (zona de destino)</span>
+            <span>
+              {teamName(match).toUpperCase()} ({skill === 'rival' ? 'dónde cayó' : 'zona de inicio'}
+              )
+            </span>
+            <span>
+              {match.opponentName.toUpperCase()} (
+              {skill === 'rival' ? 'desde dónde atacó' : 'zona de destino'})
+            </span>
           </div>
-          <CourtMap map={map} color={COLORS[skill]} />
+          <CourtMap map={map} color={MAP_COLORS[skill]} rival={skill === 'rival'} />
           <p className="mt-2 text-sm text-slate-600" data-testid="map-summary">
-            {map.total} {skill === 'A' ? 'ataques' : 'saques'} · {map.total - map.withoutZone} con
-            zona de destino · {map.arrows.reduce((n, a) => n + a.count, 0)} con trayectoria completa
+            {map.total} {noun} · {map.total - map.withoutZone} con zona de{' '}
+            {skill === 'rival' ? 'caída' : 'destino'} ·{' '}
+            {map.arrows.reduce((n, a) => n + a.count, 0)} con trayectoria completa
           </p>
           {map.total > 0 && map.withoutZone === map.total && (
             <p className="mt-1 text-sm text-slate-500">
-              Para ver el mapa, marca las zonas después de cada saque o ataque (o agrégalas desde el editor de eventos).
+              Para ver el mapa, marca las zonas después de cada{' '}
+              {skill === 'rival' ? 'punto rival de ataque' : 'saque o ataque'} (o agrégalas desde el
+              editor de eventos).
             </p>
           )}
         </Section>
-        <Section
-          title="Distribución del armador"
-          help={<HelpTip formula="setter" label="Distribución del armador" />}
-        >
-          <ZoneBars zones={distribution.all} />
-        </Section>
+        {rival ? (
+          <Section title="Atacante del rival">
+            <ZoneBars
+              zones={rival.attackers}
+              label={attackerLabel}
+              empty="Sin ataques del rival."
+            />
+          </Section>
+        ) : (
+          <Section
+            title="Distribución del armador"
+            help={<HelpTip formula="setter" label="Distribución del armador" />}
+          >
+            <ZoneBars zones={distribution.all} />
+          </Section>
+        )}
       </div>
     </div>
   );
